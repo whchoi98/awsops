@@ -9,7 +9,8 @@ export const dynamic = 'force-dynamic';
 // v1 parity: IAM inventories are admin-only (identity data is sensitive).
 const ADMIN_ONLY_TYPES = new Set(['iam_user', 'iam_role']);
 
-export async function GET(request: Request, { params }: { params: { type: string } }) {
+export async function GET(request: Request, props: { params: Promise<{ type: string }> }) {
+  const params = await props.params;
   const user = await verifyUser(request.headers.get('cookie'));
   if (!user) {
     return Response.json({ status: 'error', message: 'unauthenticated' }, { status: 401 });

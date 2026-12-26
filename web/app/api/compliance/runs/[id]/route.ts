@@ -4,7 +4,8 @@ import { getPool } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   if (!(await verifyUser(req.headers.get('cookie')))) {
     return NextResponse.json({ message: 'unauthenticated' }, { status: 401 });
   }

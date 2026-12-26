@@ -14,7 +14,7 @@ import { getReport } from '@/lib/diagnosis';
 
 const req = (id: string, format?: string) =>
   new Request(`http://x/api/diagnosis/${id}/download${format ? `?format=${format}` : ''}`);
-const ctx = (id: string) => ({ params: { id } });
+const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 
 beforeEach(() => {
   vi.clearAllMocks();

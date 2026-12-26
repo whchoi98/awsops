@@ -48,7 +48,9 @@ def _parse_response(response):
     if isinstance(response, dict):
         data = response
     else:
-        data = json.loads(str(response))
+        text = str(response)
+        start, end = text.find("{"), text.rfind("}")  # tolerate a ```json fence or filler text
+        data = json.loads(text[start:end + 1] if 0 <= start < end else text)
 
     label = str(data.get("label", "unknown")).strip().lower()
     if label not in _ALLOWED_LABELS:

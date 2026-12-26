@@ -74,7 +74,7 @@ AWSops는 **인앱 로그인 폼**(`/login`)을 사용합니다 (ADR-042).
 AWSops는 v1의 **단일 EC2 모놀리식**을 **Terraform 기반 MSA**로 재구축했습니다 (ADR-037, ADR-030).
 
 - **IaC**: Terraform(부분 S3 backend). CDK는 폐기되었습니다 (ADR-024 → ADR-037이 승계).
-- **컴퓨트**: ECS Fargate(arm64). web은 Next.js 14 thin-BFF로 루트 경로에서 서빙됩니다.
+- **컴퓨트**: ECS Fargate(arm64). web은 Next.js 16 thin-BFF로 루트 경로에서 서빙됩니다.
 - **비동기 워커**: 무겁거나 긴/OOM 위험 작업은 web이 직접 처리하지 않고 SQS → ESM(킬스위치) → dispatcher Lambda(멱등) → Step Functions → Lambda 또는 `ecs:runTask.sync` Fargate로 보냅니다.
 
 ADR-037은 ADR-024를 전면 승계하고 ADR-030의 메커니즘을 정제했습니다(라이브 Steampipe 없음, flag-gated 인벤토리 sync만 확정).
@@ -107,7 +107,7 @@ OpsCenter / Incident Manager 양방향 라이트백으로 기록하도록 설계
 
 ### AI 라우팅은 어떻게 동작하나요?
 
-**ADR-038 하이브리드 라우팅**입니다 — 정규식 fast-path + Haiku 4.5 분류기 + 프롬프트 캐싱. **2026-06-10 활성화 LIVE**.
+**ADR-038 하이브리드 라우팅**입니다 — 정규식 fast-path + Haiku 5.5 분류기 + 프롬프트 캐싱. **2026-06-10 활성화 LIVE**.
 
 게이트 점수가 hybrid 69.2% → **96.9%(+27.7pp) PASSED**로 검증되었습니다. 이전의 11/18-route Sonnet 레지스트리 방식이 아니라, 빠른 정규식으로 명확한 질의를 먼저 잡고 모호하면 Haiku 분류기로 라우팅합니다. (분류기 타임아웃은 3.5s로 정정 — 글로벌 cross-region 프로파일에서 1s는 부족.)
 
@@ -116,7 +116,7 @@ OpsCenter / Incident Manager 양방향 라이트백으로 기록하도록 설계
 **프롬프트 캐싱과 작업 깊이별 모델 선택으로 최적화**됩니다 (ADR-038, ADR-033).
 
 - **프롬프트 캐싱** — 약 59% 히트율로 반복 컨텍스트 재계산을 줄입니다 (ADR-038).
-- **작업 깊이별 모델** — AI 진단은 base(8섹션)는 Sonnet 기본, deep(15섹션)은 Sonnet 기본·Opus 선택(cost-gate). 분류·라우팅에는 저렴한 Haiku 4.5를 사용합니다 (ADR-033).
+- **작업 깊이별 모델** — AI 진단은 base(8섹션)는 Sonnet 기본, deep(15섹션)은 Sonnet 기본·Opus 선택(cost-gate). 분류·라우팅에는 저렴한 Haiku 5.5를 사용합니다 (ADR-033).
 - ADR-033은 Aurora durable token budget(예산 영속)을 정의했습니다 — v1에 구현돼 있고, 현재 웹 챗 경로 연동은 후속 과제입니다.
 
 ### 게이트웨이가 9개로 늘었나요?
@@ -138,7 +138,7 @@ ADR-039 멀티 에이전트 플랫폼은 프런티어 에이전트(DevOps/Securi
 
 **read-only 진단만 제공합니다** (ADR-035, DOWNGRADED 2026-06-11).
 
-K8sGPT 하이브리드(MCP로 AgentCore에 통합되는 인클러스터 K8s 진단, Haiku 4.5)는 **read-only Result-CRD 통합(GET-only)만 유지**되고, 자동 조치로 이어지는 배선(H3a → 032/034/029 제안)은 폐기되었습니다. EKS 조회는 task-role Access Entry + View policy 기반으로 모두 읽기 전용입니다.
+K8sGPT 하이브리드(MCP로 AgentCore에 통합되는 인클러스터 K8s 진단, Haiku 5.5)는 **read-only Result-CRD 통합(GET-only)만 유지**되고, 자동 조치로 이어지는 배선(H3a → 032/034/029 제안)은 폐기되었습니다. EKS 조회는 task-role Access Entry + View policy 기반으로 모두 읽기 전용입니다.
 
 ## 운영 / Operations
 

@@ -8,7 +8,8 @@ export const dynamic = 'force-dynamic';
 // CloudWatch-only — in-cluster signals (conditions, addon health) come from the incluster route.
 const RANGE_ALLOWED = [3600, 21600, 86400, 604800];
 
-export async function GET(request: Request, { params }: { params: { cluster: string } }) {
+export async function GET(request: Request, props: { params: Promise<{ cluster: string }> }) {
+  const params = await props.params;
   if (!(await verifyUser(request.headers.get('cookie')))) {
     return Response.json({ status: 'error', message: 'unauthenticated' }, { status: 401 });
   }

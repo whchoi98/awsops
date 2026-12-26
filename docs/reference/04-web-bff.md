@@ -10,7 +10,7 @@
 
 **EN**
 
-- **Framework**: Next.js 14 thin-BFF in `web/`, App Router, `output: 'standalone'`, built for **arm64**.
+- **Framework**: Next.js 16 thin-BFF in `web/`, App Router, `output: 'standalone'`, built for **arm64**.
 - **Path**: served at the **root path `/`** — there is **no `basePath`** (v1's `/awsops` prefix is gone in v2).
 - **Routes**:
   - `/api/health` — **public** liveness; the deploy smoke target and the health-check path for both the container and the ALB target group.
@@ -23,7 +23,7 @@
 
 **KO**
 
-- **프레임워크**: `web/`의 Next.js 14 얇은 BFF, App Router, `output: 'standalone'`, **arm64** 빌드.
+- **프레임워크**: `web/`의 Next.js 16 얇은 BFF, App Router, `output: 'standalone'`, **arm64** 빌드.
 - **경로**: **루트 경로 `/`** 에서 서비스 — **`basePath` 없음** (v1의 `/awsops` 접두사는 v2에서 제거).
 - **라우트**: `/api/health`(공개 liveness, 배포 스모크 + 컨테이너/타깃그룹 헬스 경로), `/api/stream`(SSE, ~15s 하트비트), `/api/db`(node-`pg` 공유 풀 `getPool`로 Aurora ping), `/api/jobs`(+`/[id]`, P2 비동기 — 무거운 작업은 인라인 실행 없이 여기서 큐잉).
 - **이미지 배포 — 듀얼 티어 ECR**: dev-private `awsops-v2-web`, prod-public `public.ecr.aws/r7z4t3s6/awsops-v2-web`.

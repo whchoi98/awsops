@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, use } from 'react';
 import { useActiveAccount, accountParam } from '@/lib/account-context';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -28,7 +28,8 @@ const relLabel: Record<string, string> = {
   'infra:in_vpc': 'in vpc', 'infra:in_subnet': 'in subnet', 'infra:uses_sg': 'uses sg',
 };
 
-export default function ResourceTopologyPage({ params }: { params: { id: string } }) {
+export default function ResourceTopologyPage(props: { params: Promise<{ id: string }> }) {
+  const params = use(props.params);
   const fromId = decodeURIComponent(params.id);
   const [activeAccount] = useActiveAccount();
   const [depth, setDepth] = useState(2);

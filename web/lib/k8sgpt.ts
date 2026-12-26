@@ -1,7 +1,7 @@
 // web/lib/k8sgpt.ts
 // ADR-035 H1–H2 AWSops-side substrate. K8sGPT runs DETERMINISTIC-ONLY (operator, out-of-band);
 // AWSops reads the Result CRDs (P3-D STS path), adapts them (Rule 7), dedups+persists (Rule 11),
-// and narrates them with the Container AgentCore agent (Haiku 4.5, ap-northeast-2) keeping the
+// and narrates them with the Container AgentCore agent (Haiku 5.5, ap-northeast-2) keeping the
 // deterministic analyzer_result (FACT) structurally separate from llm_explanation (HYPOTHESIS, Rule 8).
 //
 // SAFETY: getDiagnosis returns {enabled:false} and performs NO cluster read / NO STS presign /
@@ -91,7 +91,7 @@ export async function getDiagnosis(cluster: string): Promise<DiagnosisResult> {
     let model = existing?.llm_model ?? null;
     if (!existing) {
       narration = await narrate(cluster, f);                 // first sighting → narrate once
-      model = narration ? (process.env.K8SGPT_NARRATION_MODEL || 'haiku-4.5') : null;
+      model = narration ? (process.env.K8SGPT_NARRATION_MODEL || 'haiku-5.5') : null;
     }
     const saved = await upsertFinding(cluster, f, narration, model, now).catch(() => null);
     out.push({

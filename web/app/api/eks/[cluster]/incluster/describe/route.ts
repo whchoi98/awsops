@@ -9,7 +9,8 @@ export const dynamic = 'force-dynamic';
 // configmap data VALUES are redacted in the lib; managedFields stripped.
 const NAME_RE = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/; // RFC1123 subdomain
 
-export async function GET(request: Request, { params }: { params: { cluster: string } }) {
+export async function GET(request: Request, props: { params: Promise<{ cluster: string }> }) {
+  const params = await props.params;
   if (!(await verifyUser(request.headers.get('cookie')))) {
     return Response.json({ status: 'error', message: 'unauthenticated' }, { status: 401 });
   }

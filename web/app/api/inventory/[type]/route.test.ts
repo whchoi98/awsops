@@ -4,7 +4,7 @@ const readResources = vi.fn();
 vi.mock('@/lib/auth', () => ({ verifyUser: (...a: unknown[]) => verifyUser(...a) }));
 vi.mock('@/lib/inventory', () => ({ readResources: (...a: unknown[]) => readResources(...a) }));
 const req = (url = 'http://x/api/inventory/ec2', cookie = 'awsops_token=t') => new Request(url, { headers: { cookie } });
-const ctx = { params: { type: 'ec2' } };
+const ctx = { params: Promise.resolve({ type: 'ec2' }) };
 beforeEach(() => {
   verifyUser.mockReset(); readResources.mockReset();
   verifyUser.mockResolvedValue({ sub: 'u' });

@@ -1,4 +1,4 @@
-// Next.js server-boot hook (requires experimental.instrumentationHook in next.config.mjs). Schedules
+// Next.js server-boot hook (on by default since Next 15). Schedules
 // the graph-rebuild materializer (flow/infra/trace layers, ADR-043 + the 2026-06-25 trace-topology
 // design) to run periodically IN the web server process — no new Docker image or AWS resource, and
 // the web task role already holds the perms rebuildTraceGraph needs (Aurora IAM auth + connector-Lambda
@@ -14,7 +14,7 @@
 // steampipe.tf's inventory-sync cadence).
 //
 // The `=== 'nodejs'` guard must wrap the import()s directly (not an early-return before them):
-// NEXT_RUNTIME is inlined as a build-time literal per bundle target, so webpack's dead-code
+// NEXT_RUNTIME is inlined as a build-time literal per bundle target, so the bundler's dead-code
 // elimination can drop this whole branch — and the pg/node-builtins import chain it pulls in —
 // from the edge-runtime bundle. An early-return guard doesn't get the same treatment and breaks
 // the edge build (`Module not found: fs/path/stream` from pg → pgpass).

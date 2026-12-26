@@ -20,11 +20,11 @@ import os
 import sys
 
 # Same model + home region as the Strands path → invocation-log cost attribution intact.
-MODEL_ID = "global.anthropic.claude-sonnet-4-6"
+MODEL_ID = "global.anthropic.claude-sonnet-5-6"
 BEDROCK_REGION = "ap-northeast-2"
 MAX_TOOL_ROUNDS = 8          # hard cap on tool-call rounds (runaway-loop backstop)
-MAX_OUTPUT_TOKENS = 4096     # Anthropic Messages API REQUIRES max_tokens on every call
-MODEL_TEMPERATURE = 0.0      # parity with the Strands BedrockModel — deterministic tool selection (ADR-038)
+MAX_OUTPUT_TOKENS = 8192     # Anthropic Messages API REQUIRES max_tokens on every call; reasoning counts toward it
+MODEL_EFFORT = "medium"      # parity with the Strands BedrockModel (Sonnet 5.6 rejects temperature)
 EXTRA_CONTEXT_CAP = 8000     # bound BFF-supplied context (parity with agent.handler)
 TOOL_RESULT_CHAR_CAP = 24000 # bound a single tool result fed back (avoid per-round context/token blowup)
 
@@ -133,8 +133,9 @@ def apply_cache_control(system_blocks, anthropic_tools):
 
 
 def _assistant_content(final):
-    """Rebuild a serializable assistant turn (text + tool_use blocks) from a final message,
-    so it can be appended to ``messages`` before the tool_result turn. Handles dict/object blocks."""
+    """Rebuild a serializable assistant turn (reasoning + text + tool_use blocks) from a final message,
+    so it can be appended to ``messages`` before the tool_result turn. Handles dict/object blocks.
+    Reasoning blocks go back unchanged, including empty text with a signature."""
     out = []
     for b in getattr(final, "content", None) or []:
         t = _block_attr(b, "type")
@@ -142,6 +143,11 @@ def _assistant_content(final):
             txt = _block_attr(b, "text", "") or ""
             if txt.strip():  # Anthropic rejects empty text blocks in INPUT → drop them (P4 CI: API 400)
                 out.append({"type": "text", "text": txt})
+        elif t == "thinking":
+            out.append({"type": "thinking", "thinking": _block_attr(b, "thinking", "") or "",
+                        "signature": _block_attr(b, "signature", "") or ""})
+        elif t == "redacted_thinking":
+            out.append({"type": "redacted_thinking", "data": _block_attr(b, "data", "") or ""})
         elif t == "tool_use":
             out.append({"type": "tool_use", "id": _block_attr(b, "id"),
                         "name": _block_attr(b, "name"), "input": _block_attr(b, "input") or {}})
@@ -167,9 +173,10 @@ async def drive_anthropic_loop(*, aclient, mcp_call, model, system_blocks,
         abort the turn).
 
     Yields ``{"delta": str}``. On ``stop_reason == 'tool_use'`` it runs the tools, appends the
-    assistant turn + a ``tool_result`` user turn, and loops. The model is offered tools only while
-    ``rounds < max_rounds``; at the cap it makes one final TOOL-LESS synthesis turn and stops —
-    never an unbounded loop. Errors are fail-soft (D5): no re-run, no exception escapes.
+    assistant turn + a ``tool_result`` user turn, and loops. The model may call tools only while
+    ``rounds < max_rounds``; at the cap it makes one final synthesis turn with ``tool_choice: none``
+    (the tool list itself must not change while signed reasoning blocks are in the conversation)
+    and stops — never an unbounded loop. Errors are fail-soft (D5): no re-run, no exception escapes.
     """
     started = False
     try:
@@ -178,10 +185,12 @@ async def drive_anthropic_loop(*, aclient, mcp_call, model, system_blocks,
         while True:
             offer_tools = bool(anthropic_tools) and rounds < max_rounds
             kwargs = {"model": model, "max_tokens": max_tokens,
-                      "temperature": MODEL_TEMPERATURE,
+                      "output_config": {"effort": MODEL_EFFORT},
                       "system": system_blocks, "messages": msgs}
-            if offer_tools:
+            if anthropic_tools:
                 kwargs["tools"] = anthropic_tools
+                if not offer_tools:
+                    kwargs["tool_choice"] = {"type": "none"}
             async with aclient.messages.stream(**kwargs) as stream:
                 async for text in stream.text_stream:
                     if text:

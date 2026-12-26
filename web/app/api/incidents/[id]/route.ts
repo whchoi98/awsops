@@ -15,7 +15,8 @@ import { getIncident } from '@/lib/incident';
 export const dynamic = 'force-dynamic';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await verifyUser(req.headers.get('cookie'));
   if (!user || !(await isAdmin(user))) return NextResponse.json({ message: 'admin required' }, { status: 403 });
   if (!UUID_RE.test(params.id)) return NextResponse.json({ message: 'invalid incident id' }, { status: 400 });

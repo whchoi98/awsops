@@ -20,7 +20,8 @@ async function readArtifact(uri: string): Promise<string | null> {
   return (await r.Body?.transformToString()) ?? null;
 }
 
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await verifyUser(req.headers.get('cookie'));
   if (!user) return NextResponse.json({ message: 'unauthenticated' }, { status: 401 });
   const id = Number(params.id);
@@ -77,7 +78,8 @@ async function loadMutable(req: Request, params: { id: string }) {
   return { id };
 }
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const g = await loadMutable(req, params);
   if (g.err) return g.err;
   let body: any = {};
@@ -92,7 +94,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const g = await loadMutable(req, params);
   if (g.err) return g.err;
   await softDeleteReport(g.id!);

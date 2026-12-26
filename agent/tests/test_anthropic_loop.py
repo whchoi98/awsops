@@ -272,14 +272,17 @@ class DriveAnthropicLoopTest(unittest.TestCase):
         self.assertTrue(any(r["tool_use_id"] == "tu1" for r in results))
 
     def test_max_rounds_cap_forces_final_toolless_turn(self):
-        # every turn asks for a tool; cap=2 ⇒ 3 stream calls (2 tool rounds + 1 tool-less synthesis)
+        # every turn asks for a tool; cap=2 ⇒ 3 stream calls (2 tool rounds + 1 synthesis without tool calls)
         always_tool = ([], _final("tool_use", [_tooluse("t", "list_vpcs", {})]))
         client = _FakeClient([always_tool, always_tool, (["final answer"], _final("end_turn", [_text("final answer")]))])
         rec = _Recorder()
         deltas = _drive(client, rec, tools=[{"name": "list_vpcs"}], max_rounds=2)
         self.assertEqual(len(rec.calls), 2)                 # exactly max_rounds tool calls
         self.assertEqual(len(client.messages.calls), 3)     # bounded — no infinite loop
-        self.assertNotIn("tools", client.messages.calls[2])  # final synthesis turn offers no tools
+        # final synthesis turn may not call tools; the list stays so signed reasoning blocks remain valid
+        self.assertEqual(client.messages.calls[2]["tool_choice"], {"type": "none"})
+        self.assertEqual(client.messages.calls[2]["tools"], client.messages.calls[0]["tools"])
+        self.assertNotIn("tool_choice", client.messages.calls[0])
         self.assertIn({"delta": "final answer"}, deltas)
 
     def test_output_contract_is_delta_str(self):
@@ -329,12 +332,27 @@ class DriveAnthropicLoopTest(unittest.TestCase):
             {"type": "tool_use", "id": "t", "name": "x", "input": {}},
         ])
 
-    def test_temperature_zero_passed_to_stream(self):
-        # P4 gate (kiro-opus MAJOR): parity with the Strands BedrockModel temperature=0.0 (ADR-038).
+    def test_no_sampling_params_and_effort_passed_to_stream(self):
+        # Sonnet 5.6 rejects temperature/top_p/top_k (400); effort matches the Strands BedrockModel.
         client = _FakeClient([(["x"], _final("end_turn", [_text("x")]))])
         _drive(client, _Recorder(), tools=[])
-        self.assertEqual(client.messages.calls[0]["temperature"], al.MODEL_TEMPERATURE)
-        self.assertEqual(al.MODEL_TEMPERATURE, 0.0)
+        call = client.messages.calls[0]
+        for param in ("temperature", "top_p", "top_k"):
+            self.assertNotIn(param, call)
+        self.assertEqual(call["output_config"], {"effort": al.MODEL_EFFORT})
+
+    def test_reasoning_blocks_are_sent_back_with_signature(self):
+        # A tool round must return the reasoning blocks unchanged, even when the text is empty.
+        thinking = {"type": "thinking", "thinking": "", "signature": "sig"}
+        redacted = {"type": "redacted_thinking", "data": "blob"}
+        client = _FakeClient([
+            ([], _final("tool_use", [thinking, redacted, _tooluse("tu1", "list_vpcs", {})])),
+            (["done"], _final("end_turn", [_text("done")])),
+        ])
+        _drive(client, _Recorder(), tools=[{"name": "list_vpcs"}])
+        assistant = [m for m in client.messages.calls[1]["messages"] if m["role"] == "assistant"][-1]
+        self.assertEqual(assistant["content"][:2], [thinking, redacted])
+        self.assertEqual(assistant["content"][2]["type"], "tool_use")
 
     def test_multiple_tool_uses_in_one_turn_all_run(self):
         client = _FakeClient([

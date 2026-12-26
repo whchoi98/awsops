@@ -14,6 +14,7 @@
 //   containment (collected rows can carry attacker-influenced strings: tags, names, images).
 import { BedrockRuntimeClient, ConverseStreamCommand } from '@aws-sdk/client-bedrock-runtime';
 import { AWS_DATA_ANALYSIS_MODEL } from '../aws-data';
+import { effortFields } from '../model-params';
 import type { ChatLang } from '../chat-i18n';
 import idleScan from './idle-scan';
 import eksOptimize from './eks-optimize';
@@ -121,8 +122,9 @@ export async function* collectorAnalyzeStream(opts: CollectorAnalyzeOpts): Async
     modelId: AWS_DATA_ANALYSIS_MODEL,
     system: [{ text: system }],
     messages: [{ role: 'user', content: [{ text: user }] }],
-    // sonnet-5 rejects `temperature` on ConverseStream (aws-data/synthesize.ts note) — omit it.
+    // sonnet-5.x rejects `temperature` on ConverseStream (aws-data/synthesize.ts note) — omit it.
     inferenceConfig: { maxTokens: 8192 },
+    additionalModelRequestFields: effortFields(AWS_DATA_ANALYSIS_MODEL, 'medium'),
   }), { abortSignal: opts.abortSignal });
   for await (const ev of res.stream ?? []) {
     const d = ev.contentBlockDelta?.delta;

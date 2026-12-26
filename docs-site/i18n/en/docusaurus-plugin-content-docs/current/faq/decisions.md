@@ -74,7 +74,7 @@ Admin features are allowed only for users who are members of the Cognito `admins
 AWSops rebuilt v1's **single-EC2 monolith** into a **Terraform-based MSA** (ADR-037, ADR-030).
 
 - **IaC**: Terraform (partial S3 backend). CDK is dropped (ADR-024 → superseded by ADR-037).
-- **Compute**: ECS Fargate (arm64). web is a Next.js 14 thin-BFF served at the root path.
+- **Compute**: ECS Fargate (arm64). web is a Next.js 16 thin-BFF served at the root path.
 - **Async workers**: heavy / long / OOM-risk work is never run inline by web — it goes through SQS → ESM (kill-switch) → dispatcher Lambda (idempotent) → Step Functions → Lambda or `ecs:runTask.sync` Fargate.
 
 ADR-037 supersedes ADR-024 in full and refines ADR-030's mechanism (no live Steampipe; flag-gated inventory sync only).
@@ -107,7 +107,7 @@ However, ADR-034 currently inherits the frozen 029/036 substrate role, so until 
 
 ### How does AI routing work?
 
-**ADR-038 hybrid routing** — regex fast-path + Haiku 4.5 classifier + prompt caching. **Activated LIVE 2026-06-10.**
+**ADR-038 hybrid routing** — regex fast-path + Haiku 5.5 classifier + prompt caching. **Activated LIVE 2026-06-10.**
 
 The gate score was validated at hybrid 69.2% → **96.9% (+27.7pp) PASSED**. Rather than the earlier 11/18-route Sonnet registry, a fast regex catches clear queries first, and ambiguous ones are routed by the Haiku classifier. (The classifier timeout was corrected to 3.5s — 1s is too short on global cross-region profiles.)
 
@@ -116,7 +116,7 @@ The gate score was validated at hybrid 69.2% → **96.9% (+27.7pp) PASSED**. Rat
 **It's optimized with prompt caching and model-by-depth selection** (ADR-038, ADR-033).
 
 - **Prompt caching** — about a 59% hit rate, reducing recomputation of repeated context (ADR-038).
-- **Model by task depth** — AI Diagnosis uses Sonnet by default for base (8 sections), and Sonnet default / Opus selectable (cost-gate) for deep (15 sections). Classification and routing use the cheaper Haiku 4.5 (ADR-033).
+- **Model by task depth** — AI Diagnosis uses Sonnet by default for base (8 sections), and Sonnet default / Opus selectable (cost-gate) for deep (15 sections). Classification and routing use the cheaper Haiku 5.5 (ADR-033).
 - ADR-033 defined an Aurora durable token budget (implemented in v1; wiring it into the current web chat path is a pending follow-up).
 
 ### Did the gateways grow to 9?
@@ -138,7 +138,7 @@ The ADR-039 multi-agent platform introduced frontier agents (DevOps/Security/Fin
 
 **It provides read-only diagnosis only** (ADR-035, DOWNGRADED 2026-06-11).
 
-The K8sGPT hybrid (in-cluster K8s diagnosis integrated into AgentCore via MCP, Haiku 4.5) retains only **read-only Result-CRD integration (GET-only)**; the wiring that led to automated action (H3a → 032/034/029 proposals) was dropped. EKS queries are all read-only, based on a task-role Access Entry + View policy.
+The K8sGPT hybrid (in-cluster K8s diagnosis integrated into AgentCore via MCP, Haiku 5.5) retains only **read-only Result-CRD integration (GET-only)**; the wiring that led to automated action (H3a → 032/034/029 proposals) was dropped. EKS queries are all read-only, based on a task-role Access Entry + View policy.
 
 ## Operations
 

@@ -1,8 +1,8 @@
 # 웹 모듈 / Web Module
 
 ## 역할 / Role
-Next.js 14 thin-BFF. 루트 경로(`/`) 서빙 — basePath 없음, fetch는 `/api/*`. standalone 빌드를 arm64 컨테이너로 ECS Fargate에 배포. 무겁거나 긴 작업은 인라인 실행하지 않고 `POST /api/jobs`로 워커 큐에 enqueue.
-(Next.js 14 thin-BFF. Root path — no basePath. Standalone arm64 container on ECS Fargate. Heavy work is enqueued, never run inline.)
+Next.js 16 thin-BFF. 루트 경로(`/`) 서빙 — basePath 없음, fetch는 `/api/*`. standalone 빌드를 arm64 컨테이너로 ECS Fargate에 배포. 무겁거나 긴 작업은 인라인 실행하지 않고 `POST /api/jobs`로 워커 큐에 enqueue.
+(Next.js 16 thin-BFF. Root path — no basePath. Standalone arm64 container on ECS Fargate. Heavy work is enqueued, never run inline.)
 
 ## 구성 / Layout
 | 디렉토리 | 내용 / Contents | 규모 |
@@ -12,7 +12,7 @@ Next.js 14 thin-BFF. 루트 경로(`/`) 서빙 — basePath 없음, fetch는 `/a
 | `components/` | 클라이언트 컴포넌트 (client components) | 90 files, 12 subdirs |
 
 ## 주요 파일 / Key Files
-- `middleware.ts` — `/api/*` 전역 요청 바디 상한 2MB (라우트별 `readJsonBounded` 위의 defense-in-depth) (global 2MB body cap over per-route stream caps)
+- `proxy.ts` — `/api/*` 전역 요청 바디 상한 2MB (라우트별 `readJsonBounded` 위의 defense-in-depth) (global 2MB body cap over per-route stream caps)
 - `instrumentation.ts` — 서버 부팅 훅: graph-rebuild 주기 실행, 기본 OFF (`GRAPH_REBUILD_INTERVAL_MINS`) (server-boot hook for graph rebuild, default off)
 - `next.config.mjs` — `output: 'standalone'` + `experimental.instrumentationHook` + 구경로 리다이렉트(`/ec2`, `/opencost`)
 - `Dockerfile` — node:20-alpine 2-stage standalone, `CMD ["node","server.js"]`

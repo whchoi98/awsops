@@ -66,7 +66,7 @@ export async function getChangelog(): Promise<Changelog> {
   if (cached) return cached;
   for (const p of CANDIDATES) {
     try {
-      cached = parseChangelog(await fs.readFile(p(), 'utf8'));
+      cached = parseChangelog(await fs.readFile(/* turbopackIgnore: true */ p(), 'utf8'));
       return cached;
     } catch { /* try next */ }
   }

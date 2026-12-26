@@ -6,6 +6,7 @@ export interface ModelPricing { input: number; output: number; cacheRead: number
 interface PriceEntry { input: number; output: number; cacheRead?: number; cacheWrite?: number; label: string }
 
 export const MODEL_PRICING: Record<string, PriceEntry> = {
+  'anthropic.claude-sonnet-5-6': { input: 2, output: 10, cacheRead: 0.10, cacheWrite: 2.5, label: 'Claude Sonnet 5.6' },
   'anthropic.claude-sonnet-5': { input: 3, output: 15, cacheRead: 0.30, cacheWrite: 3.75, label: 'Claude Sonnet 5' },
   'anthropic.claude-sonnet-4-6': { input: 3, output: 15, cacheRead: 0.30, cacheWrite: 3.75, label: 'Claude Sonnet 4.6' },
   'anthropic.claude-sonnet-4-6-v1': { input: 3, output: 15, cacheRead: 0.30, cacheWrite: 3.75, label: 'Claude Sonnet 4.6' },
@@ -13,6 +14,7 @@ export const MODEL_PRICING: Record<string, PriceEntry> = {
   'anthropic.claude-opus-4-7': { input: 15, output: 75, cacheRead: 1.50, cacheWrite: 18.75, label: 'Claude Opus 4.7' },
   'anthropic.claude-opus-4-6-v1': { input: 15, output: 75, cacheRead: 1.50, cacheWrite: 18.75, label: 'Claude Opus 4.6' },
   'anthropic.claude-opus-4-6': { input: 15, output: 75, cacheRead: 1.50, cacheWrite: 18.75, label: 'Claude Opus 4.6' },
+  'anthropic.claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125, label: 'Claude Haiku 5.5' },
   'anthropic.claude-haiku-4-5-20251001-v1:0': { input: 1, output: 5, cacheRead: 0.10, cacheWrite: 1.25, label: 'Claude Haiku 4.5' },
   'anthropic.claude-haiku-4-5': { input: 1, output: 5, cacheRead: 0.10, cacheWrite: 1.25, label: 'Claude Haiku 4.5' },
   'anthropic.claude-sonnet-4-5-20250514-v1:0': { input: 3, output: 15, cacheRead: 0.30, cacheWrite: 3.75, label: 'Claude Sonnet 4.5' },

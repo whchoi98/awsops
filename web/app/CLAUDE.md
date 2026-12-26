@@ -14,6 +14,6 @@ Next.js App Router — 페이지 34개 + API 라우트 83개(`app/api/`). API는
 - 라우트 핸들러는 `export const dynamic = 'force-dynamic'` 선언 (기존 88개 파일 일관 패턴).
 - `api/chat`의 `aws-data`(Steampipe SQL, `lib/aws-data.ts`)와 auto-collect 콜렉터 6종(`lib/collectors/`)은 **로컬 핸들러** — AgentCore 게이트웨이가 없으므로 ADR-044 멀티 라우트 팬아웃에서 제외 (fan-out은 게이트웨이 보유 built-in만).
   (aws-data and the 6 collectors are local handlers with no AgentCore gateway behind them — excluded from multi-route fan-out.)
-- 요청 바디는 `readJsonBounded` (`lib/http-body.ts`)로 파싱 — 스트림 상한; `middleware.ts` 2MB belt와 이중 방어.
+- 요청 바디는 `readJsonBounded` (`lib/http-body.ts`)로 파싱 — 스트림 상한; `proxy.ts` 2MB belt와 이중 방어.
 - fetch 경로는 `/api/*` — v1의 `/awsops` 접두사 금지 (basePath 없음).
 - 페이지 신설 시 `components/shell/Sidebar.tsx` 등록 + `lib/i18n.ts` nav 키를 함께 추가.

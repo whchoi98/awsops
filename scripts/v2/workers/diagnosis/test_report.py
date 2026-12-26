@@ -316,7 +316,14 @@ def test_render_section_threads_model_id_and_max_tokens(monkeypatch):
     out = report.render_section(sec, {}, report.MODEL_ID, 1500)
     assert out["body"] == "본문"
     assert captured["modelId"] == report.MODEL_ID
+    # Sonnet 5.x: reasoning headroom on top of the section budget, explicit effort, no sampling params
+    assert captured["body"]["max_tokens"] == 1500 + report._REASONING_HEADROOM
+    assert captured["body"]["output_config"] == {"effort": "medium"}
+    assert "temperature" not in captured["body"]
+    # Opus keeps the request it had: the exact cap and no effort field
+    report.render_section(sec, {}, "global.anthropic.claude-opus-4-8", 1500)
     assert captured["body"]["max_tokens"] == 1500
+    assert "output_config" not in captured["body"]
 
 
 def test_redact_strips_pii():

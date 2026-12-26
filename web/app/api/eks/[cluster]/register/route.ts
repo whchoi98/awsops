@@ -40,7 +40,8 @@ function parseAuth(body: unknown): EksAuth | null | 'invalid' {
   return 'invalid';
 }
 
-export async function POST(request: Request, { params }: { params: { cluster: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ cluster: string }> }) {
+  const params = await props.params;
   const user = await verifyUser(request.headers.get('cookie'));
   if (!user) return json({ status: 'error', message: 'unauthenticated' }, 401);
   if (!(await isAdmin(user))) return json({ status: 'error', message: 'admin only' }, 403);
@@ -71,7 +72,8 @@ export async function POST(request: Request, { params }: { params: { cluster: st
   return json({ registered: true }, 200);
 }
 
-export async function DELETE(request: Request, { params }: { params: { cluster: string } }) {
+export async function DELETE(request: Request, props: { params: Promise<{ cluster: string }> }) {
+  const params = await props.params;
   const user = await verifyUser(request.headers.get('cookie'));
   if (!user) return json({ status: 'error', message: 'unauthenticated' }, 401);
   if (!(await isAdmin(user))) return json({ status: 'error', message: 'admin only' }, 403);

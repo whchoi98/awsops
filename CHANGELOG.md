@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+- Move the web app from Next.js 14.2.35 / React 18 to Next.js 16.5.3 / React 19.3.1: Turbopack build, `middleware.ts` renamed to `proxy.ts` (same 2 MB `/api/*` body ceiling), promise-based route params, `tsconfig.build.json` for `next build` so test files stay out of the build type check.
+- Move the Bedrock defaults to Claude Sonnet 5.6 (section agent, Anthropic loop, RCA labels, diagnosis report, synthesis, AWS data, code generation) and Claude Haiku 5.5 (routing classifier, in-app assistant, datasource query generation, insights, graph queries). Requests no longer send `temperature`, carry an explicit effort, and leave room for reasoning in `max_tokens`. Terraform adds the new model ARNs and keeps the previous ones, and sets `CLASSIFIER_MODEL_ID` / `K8SGPT_NARRATION_MODEL` to Haiku 5.5. Opus 4.8 is unchanged.
+- Use `gpt-6.1-terra` for the kiro-gpt reviewer of the PR review panel.
 
 ## [0.9.0] - 2026-08-22
 
@@ -513,6 +518,11 @@ First release of the **v2 line** (versioned independently from the v1 1.x line, 
 
 ### Added
 
+### Changed
+
+- web 앱을 Next.js 14.2.35 / React 18에서 Next.js 16.5.3 / React 19.3.1로 이전: Turbopack 빌드, `middleware.ts`를 `proxy.ts`로 이름 변경(`/api/*` 본문 2 MB 상한은 동일), Promise 형태의 route params, 테스트 파일을 빌드 타입 검사에서 제외하는 `tsconfig.build.json` 추가.
+- Bedrock 기본 모델을 Claude Sonnet 5.6(섹션 에이전트, Anthropic 루프, RCA 라벨, 진단 리포트, 합성, AWS 데이터, 코드 생성)과 Claude Haiku 5.5(라우팅 분류기, 인앱 어시스턴트, 데이터소스 쿼리 생성, 인사이트, 그래프 쿼리)로 변경. 요청에서 `temperature`를 빼고 effort를 명시했으며 `max_tokens`에 추론 분량을 더함. Terraform은 새 모델 ARN을 추가하면서 이전 ARN을 유지하고 `CLASSIFIER_MODEL_ID`와 `K8SGPT_NARRATION_MODEL`을 Haiku 5.5로 설정. Opus 4.8은 그대로.
+- PR 리뷰 패널의 kiro-gpt 리뷰어 모델을 `gpt-6.1-terra`로 변경.
 
 ## [0.9.0] - 2026-08-22
 

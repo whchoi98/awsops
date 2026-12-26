@@ -11,7 +11,8 @@ function json(obj: unknown, status: number) {
 }
 
 // GET — read saved config (any authenticated user). null config = none saved (page uses defaults).
-export async function GET(request: Request, { params }: { params: { cluster: string } }) {
+export async function GET(request: Request, props: { params: Promise<{ cluster: string }> }) {
+  const params = await props.params;
   const user = await verifyUser(request.headers.get('cookie'));
   if (!user) return json({ status: 'error', message: 'unauthenticated' }, 401);
   if (!(await isClusterOnboarded(params.cluster))) return json({ status: 'error', message: 'unknown cluster' }, 404);
@@ -20,7 +21,8 @@ export async function GET(request: Request, { params }: { params: { cluster: str
 }
 
 // PUT — save config (admin only). Writes only the app's own Aurora (no cluster/AWS write).
-export async function PUT(request: Request, { params }: { params: { cluster: string } }) {
+export async function PUT(request: Request, props: { params: Promise<{ cluster: string }> }) {
+  const params = await props.params;
   const user = await verifyUser(request.headers.get('cookie'));
   if (!user) return json({ status: 'error', message: 'unauthenticated' }, 401);
   if (!(await isAdmin(user))) return json({ status: 'error', message: 'admin only' }, 403);

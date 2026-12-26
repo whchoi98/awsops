@@ -4,7 +4,8 @@ import { triggerSync, readResources } from '@/lib/inventory';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
 
-export async function POST(request: Request, { params }: { params: { type: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ type: string }> }) {
+  const params = await props.params;
   if (!(await verifyUser(request.headers.get('cookie')))) {
     return Response.json({ status: 'error', message: 'unauthenticated' }, { status: 401 });
   }

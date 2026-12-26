@@ -25,16 +25,16 @@ beforeEach(() => {
 describe('GET /api/diagnosis/[id]', () => {
   it('401 when unauthenticated', async () => {
     (verifyUser as any).mockResolvedValue(null);
-    expect((await GET(req(), { params: { id: '1' } })).status).toBe(401);
+    expect((await GET(req(), { params: Promise.resolve({ id: '1' }) })).status).toBe(401);
   });
   it('400 on a non-numeric id', async () => {
-    expect((await GET(req(), { params: { id: 'abc' } })).status).toBe(400);
+    expect((await GET(req(), { params: Promise.resolve({ id: 'abc' }) })).status).toBe(400);
   });
   it('404 for missing', async () => {
-    expect((await GET(req(), { params: { id: '999' } })).status).toBe(404);
+    expect((await GET(req(), { params: Promise.resolve({ id: '999' }) })).status).toBe(404);
   });
   it('returns the report with can_edit', async () => {
-    const r = await GET(req(), { params: { id: '1' } });
+    const r = await GET(req(), { params: Promise.resolve({ id: '1' }) });
     expect(r.status).toBe(200);
     const j = await r.json();
     expect(j.report.id).toBe(1);
@@ -44,7 +44,7 @@ describe('GET /api/diagnosis/[id]', () => {
 
 describe('PATCH /api/diagnosis/[id]', () => {
   it('200 for owner/admin and calls updateReportMeta (sanitized)', async () => {
-    const r = await PATCH(req({ title: '  핵심 제목  ', tags: ['보안', '보안', ' 비용 '] }), { params: { id: '1' } });
+    const r = await PATCH(req({ title: '  핵심 제목  ', tags: ['보안', '보안', ' 비용 '] }), { params: Promise.resolve({ id: '1' }) });
     expect(r.status).toBe(200);
     const [, meta] = (updateReportMeta as any).mock.calls.at(-1);
     expect(meta.title).toBe('핵심 제목');           // trimmed
@@ -52,33 +52,33 @@ describe('PATCH /api/diagnosis/[id]', () => {
   });
   it('403 for a stranger', async () => {
     (canMutateReport as any).mockResolvedValue(false);
-    expect((await PATCH(req({ title: 'x' }), { params: { id: '1' } })).status).toBe(403);
+    expect((await PATCH(req({ title: 'x' }), { params: Promise.resolve({ id: '1' }) })).status).toBe(403);
     expect(updateReportMeta).not.toHaveBeenCalled();
   });
   it('401 unauthenticated', async () => {
     (verifyUser as any).mockResolvedValue(null);
-    expect((await PATCH(req({ title: 'x' }), { params: { id: '1' } })).status).toBe(401);
+    expect((await PATCH(req({ title: 'x' }), { params: Promise.resolve({ id: '1' }) })).status).toBe(401);
   });
   it('404 missing report', async () => {
-    expect((await PATCH(req({ title: 'x' }), { params: { id: '999' } })).status).toBe(404);
+    expect((await PATCH(req({ title: 'x' }), { params: Promise.resolve({ id: '999' }) })).status).toBe(404);
   });
   it('400 when tags is not an array', async () => {
-    expect((await PATCH(req({ tags: 'nope' }), { params: { id: '1' } })).status).toBe(400);
+    expect((await PATCH(req({ tags: 'nope' }), { params: Promise.resolve({ id: '1' }) })).status).toBe(400);
   });
   it('400 when body has no title/tags', async () => {
-    expect((await PATCH(req({ foo: 1 }), { params: { id: '1' } })).status).toBe(400);
+    expect((await PATCH(req({ foo: 1 }), { params: Promise.resolve({ id: '1' }) })).status).toBe(400);
   });
 });
 
 describe('DELETE /api/diagnosis/[id]', () => {
   it('200 for owner/admin and soft-deletes', async () => {
-    const r = await DELETE(req(), { params: { id: '1' } });
+    const r = await DELETE(req(), { params: Promise.resolve({ id: '1' }) });
     expect(r.status).toBe(200);
     expect(softDeleteReport).toHaveBeenCalledWith(1);
   });
   it('403 for a stranger', async () => {
     (canMutateReport as any).mockResolvedValue(false);
-    expect((await DELETE(req(), { params: { id: '1' } })).status).toBe(403);
+    expect((await DELETE(req(), { params: Promise.resolve({ id: '1' }) })).status).toBe(403);
     expect(softDeleteReport).not.toHaveBeenCalled();
   });
 });

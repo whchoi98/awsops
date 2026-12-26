@@ -62,7 +62,7 @@ fallback. 인앱 `/login` 폼 1차 + Hosted UI PKCE 다크 폴백, RS256 JWKS �
 is `data/schema.sql` + ULID migrations tracked in `schema_migrations`. App state lives in Aurora,
 not `data/*.json`. node-pg로 접근하는 Aurora 영속 상태.
 
-**Web thin-BFF — [`04-web-bff.md`](04-web-bff.md).** **Next.js 14 thin-BFF** (`web/`, standalone
+**Web thin-BFF — [`04-web-bff.md`](04-web-bff.md).** **Next.js 16 thin-BFF** (`web/`, standalone
 **arm64**, served at the **root path** — no basePath). Heavy/long/OOM-risk work is enqueued via
 `POST /api/jobs` rather than run inline. The BFF backs the dashboard pages and per-domain API
 routes. 무거운 작업은 워커 큐로 enqueue하는 thin-BFF.
@@ -88,7 +88,7 @@ view 정책(읽기 전용).
 | Edge & Networking | [01-edge-network.md](01-edge-network.md) | `terraform/v2/foundation/edge.tf` (+ `network.tf`, `workload.tf`) |
 | Auth & Identity | [02-auth.md](02-auth.md) | `terraform/v2/foundation/auth.tf` (+ `edge-lambda/cognito_edge.py.tftpl`), `web/app/login/`, `web/app/api/auth/login/` |
 | Data / Aurora | [03-data-aurora.md](03-data-aurora.md) | `terraform/v2/foundation/data.tf` (+ `data/schema.sql`), `web/lib/db.ts` |
-| Web thin-BFF | [04-web-bff.md](04-web-bff.md) | `web/` (Next.js 14 BFF; `terraform/v2/foundation/workload.tf`, `scripts/v2/deploy.mjs`) |
+| Web thin-BFF | [04-web-bff.md](04-web-bff.md) | `web/` (Next.js 16 BFF; `terraform/v2/foundation/workload.tf`, `scripts/v2/deploy.mjs`) |
 | AgentCore Agents | [05-agentcore.md](05-agentcore.md) | `scripts/v2/agentcore/` (`catalog.py`, `provision.py`; `terraform/v2/foundation/ai.tf`) |
 | Async Worker Backbone | [06-workers.md](06-workers.md) | `terraform/v2/foundation/workers.tf` (+ `scripts/v2/workers/`) |
 | EKS Onboarding | [07-eks.md](07-eks.md) | `terraform/v2/foundation/eks.tf` (+ `scripts/v2/configure.mjs`) |

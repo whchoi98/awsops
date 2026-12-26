@@ -26,7 +26,7 @@ from .sections import SECTIONS, DEEP_SECTIONS, INTENDED_VS_ACTUAL_SECTION
 # Inference-profile id — a BARE id ("anthropic.claude-...") throws ValidationException on
 # Claude 4.x invoke_model. Uses global.* profiles invoked from ap-northeast-2 (matches agent/agent.py)
 # so calls are captured by the ap-northeast-2 invocation log for awsops-only cost attribution.
-MODEL_ID = os.environ.get("DIAGNOSIS_MODEL_ID", "global.anthropic.claude-sonnet-4-6")
+MODEL_ID = os.environ.get("DIAGNOSIS_MODEL_ID", "global.anthropic.claude-sonnet-5-6")
 REGION = os.environ.get("AWS_REGION", "ap-northeast-2")
 
 # Tier → model + catalog + per-section token budget. Sonnet is the default (enough for most runs);
@@ -43,6 +43,10 @@ _TITLE_PROMPT = (
 )
 TIER_CATALOG = {"light": SECTIONS, "mid": SECTIONS, "deep": DEEP_SECTIONS}
 TIER_MAX_TOKENS = {"light": 1500, "mid": 1500, "deep": 2200}
+# Sonnet/Haiku 5.x reason before they answer and the reasoning counts toward max_tokens. The tier
+# budgets above stay the budget for the visible text; this headroom is added on top for those models.
+_REASONING_MODEL = re.compile(r"claude-(sonnet|haiku)-5")
+_REASONING_HEADROOM = 4000
 
 
 def _resolve_tier(tier, model):
@@ -56,7 +60,7 @@ def make_title_and_tags(md):
     """One cheap LLM call → {'title': str|None, 'tags': [str]}. Best-effort: ANY failure → None/[]
     (the title is decorative; it must never affect report success)."""
     try:
-        raw = _bedrock_render(_TITLE_PROMPT, md, _TITLE_MODEL, 300)
+        raw = _bedrock_render(_TITLE_PROMPT, md, _TITLE_MODEL, 300, effort="low")
         snippet = raw[raw.find("{"): raw.rfind("}") + 1]  # tolerate ```json fences / filler text
         data = json.loads(snippet)
         title = data.get("title")
@@ -72,7 +76,7 @@ def make_title_and_tags(md):
 # A3 (V1 parity): per-section Bedrock idle/read timeout so one hung section can't stall the whole
 # job indefinitely (V1 aborted after 60s with no token). On timeout invoke_model raises →
 # _report's except → finish_report(failed) → the report surfaces as failed, never eternal "running".
-_BEDROCK_READ_TIMEOUT_S = int(os.environ.get("DIAGNOSIS_BEDROCK_READ_TIMEOUT_S", "90"))
+_BEDROCK_READ_TIMEOUT_S = int(os.environ.get("DIAGNOSIS_BEDROCK_READ_TIMEOUT_S", "180"))
 _BEDROCK_CONFIG = Config(
     connect_timeout=10, read_timeout=_BEDROCK_READ_TIMEOUT_S, retries={"max_attempts": 2},
 )
@@ -124,7 +128,7 @@ def _get_bedrock_client(region):
     return client
 
 
-def _bedrock_render(prompt, context_json, model_id, max_tokens):
+def _bedrock_render(prompt, context_json, model_id, max_tokens, effort="medium"):
     # global.* inference profiles route worldwide and can be invoked from the home region; we pin
     # BEDROCK_REGION to ap-northeast-2 (matches agent.py) so calls land in the ap-northeast-2
     # /aws/bedrock/invocation-logs and are attributable to awsops (caller-role filter) for cost.
@@ -139,6 +143,9 @@ def _bedrock_render(prompt, context_json, model_id, max_tokens):
             {"type": "text", "text": f"{prompt}\n\n<untrusted>\n{context_json}\n</untrusted>"}
         ]}],
     }
+    if _REASONING_MODEL.search(model_id):
+        body["max_tokens"] = max_tokens + _REASONING_HEADROOM
+        body["output_config"] = {"effort": effort}
     r = client.invoke_model(modelId=model_id, body=json.dumps(body))
     payload = json.loads(r["body"].read())
     return "".join(b.get("text", "") for b in payload.get("content", []))

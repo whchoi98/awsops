@@ -117,3 +117,12 @@ def test_anonymize_error_fails_closed_without_model_call(monkeypatch):
         "label": "unknown",
         "rationale": "anonymization failed; skipped LLM (fail-closed)",
     }
+
+
+def test_label_node_accepts_fenced_json():
+    result = label_node(
+        "alb:api", "5xx spike",
+        lambda prompt: '```json\n{"label": "cause", "rationale": "errors start here"}\n```',
+    )
+
+    assert result == {"label": "cause", "rationale": "errors start here"}

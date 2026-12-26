@@ -11,6 +11,8 @@ describe('getModelPricing', () => {
     }
   });
   it('family fallback for unknown ids', () => {
+    expect(getModelPricing('global.anthropic.claude-sonnet-5-6')).toEqual({ input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 });
+    expect(getModelPricing('global.anthropic.claude-haiku-5-5')).toEqual({ input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 });
     expect(getModelPricing('anthropic.claude-haiku-99').input).toBe(0.25);
     expect(getModelPricing('anthropic.claude-opus-99').input).toBe(15);
     expect(getModelPricing('something.else').input).toBe(3); // default sonnet-ish

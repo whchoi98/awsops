@@ -31,18 +31,18 @@ def _bedrock_invoke(prompt):
         region_name=os.environ.get("AWS_REGION", "ap-northeast-2"),
     )
     response = client.invoke_model(
-        # Stays on sonnet-4-6 (AGENTS.md's pinned RCA model) with temperature=0 for ADR-038
-        # determinism. A model-generation bump is a separate decision (own PR + ADR) — and
-        # note for that PR: sonnet-5 rejects `temperature` outright with a ValidationException
-        # (see agent.py's MODEL_ID + hotfix c30ac9e7), so the bump must drop the param too.
-        modelId="global.anthropic.claude-sonnet-4-6",
+        # Moved off the sonnet-4-6 pin. Sonnet 5.6 rejects `temperature` with a
+        # ValidationException (see agent.py's MODEL_ID + hotfix c30ac9e7), so the ADR-038
+        # temperature=0 is gone on this path; effort=low keeps the one-word label short.
+        # Going back to a temperature-accepting model means restoring temperature=0.
+        modelId="global.anthropic.claude-sonnet-5-6",
         contentType="application/json",
         accept="application/json",
         body=json.dumps(
             {
                 "anthropic_version": "bedrock-2023-05-31",
-                "max_tokens": 512,
-                "temperature": 0,
+                "max_tokens": 2048,  # reasoning counts toward the cap
+                "output_config": {"effort": "low"},
                 "messages": [
                     {"role": "user", "content": [{"type": "text", "text": prompt}]}
                 ],

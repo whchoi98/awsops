@@ -1,4 +1,5 @@
 import { BedrockRuntimeClient, ConverseCommand } from '@aws-sdk/client-bedrock-runtime';
+import { effortFields } from './model-params';
 
 // NL → datasource query (Explore "AI로 생성"). Bedrock-DIRECT (NOT the AgentCore monitoring gateway).
 //
@@ -20,7 +21,7 @@ const REGION = process.env.AWS_REGION || 'ap-northeast-2';
 // ASSISTANT_MODEL_ID (often Sonnet/Opus) → that would AccessDenied → every generate 502s.
 const MODEL_ID =
   process.env.DATASOURCE_QUERYGEN_MODEL_ID ||
-  'global.anthropic.claude-haiku-4-5-20251001-v1:0';
+  'global.anthropic.claude-haiku-5-5';
 
 const MAX_QUERY = 8_000;
 
@@ -32,7 +33,8 @@ const bedrockSend: QueryGenSend = async (system, user, modelId) => {
       modelId,
       system: [{ text: system }],
       messages: [{ role: 'user', content: [{ text: user }] }],
-      inferenceConfig: { maxTokens: 1536, temperature: 0 }, // deterministic, query-sized (headroom so SQL isn't truncated mid-fence)
+      inferenceConfig: { maxTokens: 3072 }, // query-sized plus reasoning (headroom so SQL isn't truncated mid-fence); Haiku 5.5 rejects `temperature`
+      additionalModelRequestFields: effortFields(modelId, 'low'),
     }),
   );
   return (res.output?.message?.content ?? [])

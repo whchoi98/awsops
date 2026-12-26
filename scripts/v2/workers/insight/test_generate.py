@@ -61,3 +61,37 @@ class TestEmpty:
         assert out["status"] == "succeeded"
         assert len(out["insights"]) == 1 and out["insights"][0]["severity"] == "info"
         assert "특이사항" in out["insights"][0]["title"]
+
+
+class TestBedrockRequest:
+    """Haiku 5.5 takes an effort and no sampling params; an env override to haiku-4-5 must not get one."""
+
+    def _body(self, monkeypatch, model=None):
+        import boto3
+        import io
+        captured = {}
+
+        class _Client:
+            def invoke_model(self, modelId, body):
+                captured.update(modelId=modelId, body=json.loads(body))
+                return {"body": io.BytesIO(json.dumps({"content": [
+                    {"type": "thinking", "thinking": "", "signature": "s"},
+                    {"type": "text", "text": "ok"}]}).encode())}
+
+        monkeypatch.setattr(boto3, "client", lambda *a, **k: _Client())
+        if model:
+            monkeypatch.setenv("INSIGHT_MODEL_ID", model)
+        else:
+            monkeypatch.delenv("INSIGHT_MODEL_ID", raising=False)
+        assert gen._bedrock_invoke("p") == "ok"
+        return captured
+
+    def test_default_model_sends_effort_and_no_sampling_params(self, monkeypatch):
+        got = self._body(monkeypatch)
+        assert got["modelId"] == "global.anthropic.claude-haiku-5-5"
+        assert got["body"]["output_config"] == {"effort": "low"}
+        assert not {"temperature", "top_p", "top_k"} & set(got["body"])
+
+    def test_haiku_4_5_override_gets_no_effort(self, monkeypatch):
+        got = self._body(monkeypatch, "global.anthropic.claude-haiku-4-5-20251001-v1:0")
+        assert "output_config" not in got["body"]

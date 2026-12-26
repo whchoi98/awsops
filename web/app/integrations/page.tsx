@@ -9,10 +9,11 @@ import IntegrationsTabs from './IntegrationsTabs';
 // resolved server-side and gates the mutating UI; reads + Explore are available to all authenticated users.
 export const dynamic = 'force-dynamic';
 
-export default async function IntegrationsPage({ searchParams }: { searchParams?: { tab?: string } }) {
+export default async function IntegrationsPage(props: { searchParams?: Promise<{ tab?: string }> }) {
+  const searchParams = await props.searchParams;
   let canManage = false;
   try {
-    const user = await verifyUser(cookies().toString());
+    const user = await verifyUser((await cookies()).toString());
     canManage = user ? await isAdmin(user) : false;
   } catch { canManage = false; }
 

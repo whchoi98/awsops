@@ -16,7 +16,8 @@ type Card = { label: string; value: string | number; accent?: boolean };
 // AWS_REGION client — it has no per-instance region routing. Selecting a non-default region
 // narrows the table correctly but these two KPI cards can go null/inaccurate for it. Fixing
 // that needs per-region CloudWatch clients in lib/metrics.ts, which is a separate change.
-export async function GET(request: Request, { params }: { params: { type: string } }) {
+export async function GET(request: Request, props: { params: Promise<{ type: string }> }) {
+  const params = await props.params;
   if (!(await verifyUser(request.headers.get('cookie')))) {
     return Response.json({ status: 'error', message: 'unauthenticated' }, { status: 401 });
   }

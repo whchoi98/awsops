@@ -6,7 +6,8 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 /** OpenCost 1-day allocation for one onboarded cluster (KPI + per-pod costs). Degrade-safe. */
-export async function GET(request: Request, { params }: { params: { cluster: string } }) {
+export async function GET(request: Request, props: { params: Promise<{ cluster: string }> }) {
+  const params = await props.params;
   if (!(await verifyUser(request.headers.get('cookie')))) {
     return Response.json({ status: 'error', message: 'unauthenticated' }, { status: 401 });
   }

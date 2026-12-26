@@ -84,9 +84,11 @@ def _bedrock_invoke(prompt):
     worker_lambda_diagnosis IAM policy, no new grant needed). Lazy boto3 import."""
     import boto3
     region = os.environ.get("AWS_REGION", "ap-northeast-2")
-    model = os.environ.get("GRAPH_QUERYGEN_MODEL_ID", "global.anthropic.claude-haiku-4-5-20251001-v1:0")
-    body = {"anthropic_version": "bedrock-2023-05-31", "max_tokens": 800,
+    model = os.environ.get("GRAPH_QUERYGEN_MODEL_ID", "global.anthropic.claude-haiku-5-5")
+    body = {"anthropic_version": "bedrock-2023-05-31", "max_tokens": 2048,
             "messages": [{"role": "user", "content": prompt}]}
+    if "claude-haiku-5" in model:  # an env override may still name haiku-4-5, which rejects effort
+        body["output_config"] = {"effort": "low"}
     resp = boto3.client("bedrock-runtime", region_name=region).invoke_model(modelId=model, body=json.dumps(body))
     payload = json.loads(resp["body"].read())
     return "".join(p.get("text", "") for p in payload.get("content", []))

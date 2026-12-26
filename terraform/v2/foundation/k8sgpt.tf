@@ -4,7 +4,7 @@
 #
 # REUSE (no new infra): the Result CRD reader is a BFF route reusing the P3-D presigned-STS read
 # path (web/lib/eks-incluster.ts — the awsops-v2-task Access Entry + AmazonEKSViewPolicy from
-# eks.tf, GET-only); the Haiku 4.5 narration rides the EXISTING AgentCore runtime (Container agent,
+# eks.tf, GET-only); the Haiku 5.5 narration rides the EXISTING AgentCore runtime (Container agent,
 # ai.tf). NO new compute, NO new IAM role, NO ECR. The always-present k8s_findings/k8s_scan_runs
 # tables (migration v7) are inert when off.
 #
