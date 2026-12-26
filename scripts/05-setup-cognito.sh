@@ -196,7 +196,7 @@ aws cognito-idp admin-create-user \
     --username "$ADMIN_EMAIL" \
     --user-attributes Name=email,Value="$ADMIN_EMAIL" Name=email_verified,Value=true \
     --message-action SUPPRESS \
-    --temporary-password 'TempPass1!' \
+    --temporary-password "$ADMIN_PASSWORD" \
     --region "$REGION" 2>/dev/null || true
 
 aws cognito-idp admin-set-user-password \
