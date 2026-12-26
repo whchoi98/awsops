@@ -15,7 +15,7 @@ set -e
 #   Environment variables:                                                     #
 #     CF_DOMAIN              - CloudFront domain name                          #
 #     ADMIN_EMAIL            - Admin email [admin@awsops.local]               #
-#     ADMIN_PASSWORD         - Admin password [!234Qwer]                      #
+#     ADMIN_PASSWORD         - Admin password (required, no default)          #
 #     COGNITO_DOMAIN_PREFIX  - Domain prefix [ops-dashboard-auth]             #
 #                                                                              #
 #   Known issues handled:                                                      #
@@ -34,7 +34,17 @@ ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text 2>/dev/nu
 
 CF_DOMAIN="${CF_DOMAIN:-}"
 ADMIN_EMAIL="${ADMIN_EMAIL:-admin@awsops.local}"
-ADMIN_PASSWORD="${ADMIN_PASSWORD:-!234Qwer}"
+# No default value: a password written here would be public.
+# 기본값 없음: 여기에 적은 비밀번호는 공개된다.
+ADMIN_PASSWORD="${ADMIN_PASSWORD:-}"
+if [ -z "$ADMIN_PASSWORD" ] && [ -t 0 ]; then
+    read -r -s -p "  Admin password for $ADMIN_EMAIL: " ADMIN_PASSWORD
+    echo ""
+fi
+if [ -z "$ADMIN_PASSWORD" ]; then
+    echo -e "${RED}ERROR: ADMIN_PASSWORD is not set. / ADMIN_PASSWORD 가 설정되지 않았습니다.${NC}"
+    exit 1
+fi
 # Cognito 도메인은 전체 AWS에서 고유해야 함 → 계정 ID 포함
 # Cognito domain must be globally unique → include account ID
 COGNITO_DOMAIN_PREFIX="${COGNITO_DOMAIN_PREFIX:-ops-dashboard-${ACCOUNT_ID}}"
