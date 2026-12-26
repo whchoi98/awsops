@@ -84,7 +84,7 @@ const VIFS = [
 
 const GW = {
   directConnectGatewayId: 'dxgw-abc', directConnectGatewayName: 'DXGW-01',
-  directConnectGatewayState: 'available', amazonSideAsn: 65001, ownerAccount: '061525506239',
+  directConnectGatewayState: 'available', amazonSideAsn: 65001, ownerAccount: '123456789012',
 };
 const ASSOC = {
   associationState: 'associated',

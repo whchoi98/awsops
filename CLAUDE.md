@@ -29,7 +29,7 @@ AWSops는 실시간 AWS/Kubernetes 운영 대시보드입니다. v2는 v1의 단
 | **P3** | 에이전트 함대 + 챗 UI + EKS 조회 (read-only). ~~OpenCost 설치 버튼(ADR-029 mutating)~~ → **029 번복으로 폐기** | 🟡 부분 진행 (read-only 부분 deployed; mutating 부분 reversed) |
 | **P4** | 인시던트/ChatOps 라이프사이클 + DevOps Agent 페더레이션 | 🔜 backlog |
 
-라이브 환경: 계정 `180294183052`, 도메인 `awsops-v2.atomai.click`, mgmt-vpc 재사용(`vpc-06801144309cad7dc`, 10.254.0.0/16).
+라이브 환경: 계정 `123456789012`, 도메인 `awsops-v2.atomai.click`, mgmt-vpc 재사용(`vpc-06801144309cad7dc`, 10.254.0.0/16).
 
 ## 필수 규칙 (v2)
 
@@ -131,7 +131,7 @@ make workers     # arm64 worker 이미지 push (workers_enabled=true로 apply �
 - **SG description 불변**(위 Terraform 규율) / **ECS secrets는 execution-role** / **HOSTNAME=0.0.0.0 런타임 env** / **Fargate 워커 CMD(ENTRYPOINT 금지)**.
 - **AgentCore**: Gateway Target은 boto3(`mcp.lambda`+`credentialProviderConfigurations`); 갓 만든 GW가 READY 전이면 첫 target 생성이 ValidationException → 재실행으로 해소(provisioner 멱등 재실행 가능). Code Interpreter/Memory 이름은 언더스코어만, Memory `eventExpiryDuration`≤365.
 - **SSM 예약어**: `/aws...` 경로는 'aws' prefix라 거부 → `/ops/${project}/...` 사용.
-- **에이전트 cross-account self-assume 함정**: v2는 단일계정인데 챗에서 호스트 계정(`180294183052`)을 고르면 `agent.py`가 `target_account_id=<host>`를 강제 → 도구가 `arn:...:role/AWSopsReadOnlyRole`(v1 *타깃 계정* 전용, 호스트엔 부재)을 self-assume → AccessDenied(에이전트가 "cross-account 차단"으로 **오진**). 수정: `cross_account.get_role_arn()`이 대상=호스트면 `None` 반환(exec 역할 직접 사용) + `agent.py effective_account_id()`가 호스트를 `__all__`처럼 blank(defense-in-depth). 호스트 판별 = `AWSOPS_HOST_ACCOUNT_ID` env → STS `GetCallerIdentity` 폴백(캐시). 진짜 *다른* 계정 assume 경로는 그대로. v1 무영향(별개 함수 `awsops-*-mcp` py3.12 vs v2 `awsops-v2-agent-*` py3.11).
+- **에이전트 cross-account self-assume 함정**: v2는 단일계정인데 챗에서 호스트 계정(`123456789012`)을 고르면 `agent.py`가 `target_account_id=<host>`를 강제 → 도구가 `arn:...:role/AWSopsReadOnlyRole`(v1 *타깃 계정* 전용, 호스트엔 부재)을 self-assume → AccessDenied(에이전트가 "cross-account 차단"으로 **오진**). 수정: `cross_account.get_role_arn()`이 대상=호스트면 `None` 반환(exec 역할 직접 사용) + `agent.py effective_account_id()`가 호스트를 `__all__`처럼 blank(defense-in-depth). 호스트 판별 = `AWSOPS_HOST_ACCOUNT_ID` env → STS `GetCallerIdentity` 폴백(캐시). 진짜 *다른* 계정 assume 경로는 그대로. v1 무영향(별개 함수 `awsops-*-mcp` py3.12 vs v2 `awsops-v2-agent-*` py3.11).
 
 ## ADR / 결정
 **결정의 현행 진실 = [`docs/decisions/BASELINE.md`](docs/decisions/BASELINE.md)** — 북극성(WA 6기둥 목표) + 불변식 + 게이트/동결 register + **15개 통합 ADR**(`docs/decisions/0NN-*.md`) 인덱스. 여기부터 읽는다.
@@ -173,7 +173,7 @@ AWSops is a real-time AWS/Kubernetes operations dashboard. v2 rebuilds the v1 si
 | **P3** | agent fleet + chat UI + EKS query (read-only). ~~OpenCost install button (ADR-029 mutating)~~ → **dropped (029 reversed)** | 🟡 partial (read-only shipped; mutating parts reversed) |
 | **P4** | incident/ChatOps lifecycle + DevOps Agent federation | 🔜 backlog |
 
-Live env: account `180294183052`, domain `awsops-v2.atomai.click`, reused mgmt-vpc (`vpc-06801144309cad7dc`, 10.254.0.0/16).
+Live env: account `123456789012`, domain `awsops-v2.atomai.click`, reused mgmt-vpc (`vpc-06801144309cad7dc`, 10.254.0.0/16).
 
 ## Critical Rules (v2)
 
@@ -271,7 +271,7 @@ make workers     # arm64 worker image push (after apply with workers_enabled=tru
 - **SG description immutable** (see Terraform discipline) / **ECS secrets need execution-role** / **HOSTNAME=0.0.0.0 runtime env** / **Fargate worker CMD (not ENTRYPOINT)**.
 - **AgentCore**: Gateway Targets via boto3 (`mcp.lambda` + `credentialProviderConfigurations`); a just-created GW not yet READY makes the first target create throw ValidationException → resolved by re-running (provisioner is idempotent/re-runnable). Code Interpreter/Memory names underscores-only; Memory `eventExpiryDuration` ≤365.
 - **SSM reserved prefix**: paths starting with `aws...` are rejected → use `/ops/${project}/...`.
-- **Agent cross-account self-assume trap**: v2 is single-account, but selecting the host account (`180294183052`) in chat made `agent.py` force `target_account_id=<host>` → tools self-assumed `arn:...:role/AWSopsReadOnlyRole` (v1 *target-account*-only, absent on the host) → AccessDenied (agent **mis-reported** it as "cross-account blocked"). Fix: `cross_account.get_role_arn()` returns `None` when target==host (use the exec role directly) + `agent.py effective_account_id()` blanks the host like `__all__` (defense-in-depth). Host resolved via `AWSOPS_HOST_ACCOUNT_ID` env → STS `GetCallerIdentity` fallback (cached). The real *other*-account assume path is unchanged. v1 unaffected (separate functions `awsops-*-mcp` py3.12 vs v2 `awsops-v2-agent-*` py3.11).
+- **Agent cross-account self-assume trap**: v2 is single-account, but selecting the host account (`123456789012`) in chat made `agent.py` force `target_account_id=<host>` → tools self-assumed `arn:...:role/AWSopsReadOnlyRole` (v1 *target-account*-only, absent on the host) → AccessDenied (agent **mis-reported** it as "cross-account blocked"). Fix: `cross_account.get_role_arn()` returns `None` when target==host (use the exec role directly) + `agent.py effective_account_id()` blanks the host like `__all__` (defense-in-depth). Host resolved via `AWSOPS_HOST_ACCOUNT_ID` env → STS `GetCallerIdentity` fallback (cached). The real *other*-account assume path is unchanged. v1 unaffected (separate functions `awsops-*-mcp` py3.12 vs v2 `awsops-v2-agent-*` py3.11).
 
 ## ADR / Decisions
 **Current truth for decisions = [`docs/decisions/BASELINE.md`](docs/decisions/BASELINE.md)** — north star (WA 6-pillar goal) + invariants + gated/frozen register + index of the **15 consolidated ADRs** (`docs/decisions/0NN-*.md`). Read this first.
