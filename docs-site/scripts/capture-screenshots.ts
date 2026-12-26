@@ -12,7 +12,8 @@ dns.setServers(['8.8.8.8', '1.1.1.1']);
 // live-env example predates that cutover and is otherwise-sanitized placeholder text, not this host.
 const BASE_URL = process.env.AWSOPS_CAPTURE_URL || 'https://awsops.atomai.click';
 const LOGIN_EMAIL = process.env.AWSOPS_LOGIN_EMAIL || 'admin@awsops.local';
-const LOGIN_PASSWORD = process.env.AWSOPS_LOGIN_PASSWORD || '!234Qwer';
+const LOGIN_PASSWORD = process.env.AWSOPS_LOGIN_PASSWORD ?? '';
+if (!LOGIN_PASSWORD) throw new Error('Set AWSOPS_LOGIN_PASSWORD before capturing screenshots');
 const OUTPUT_DIR = path.join(__dirname, '..', 'static', 'screenshots');
 
 // DPR resolution map: viewport stays 1920x1080, only pixel density changes

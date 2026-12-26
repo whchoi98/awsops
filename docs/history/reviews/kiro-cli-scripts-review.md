@@ -86,10 +86,10 @@ Bypass examples:
 **Category**: Security — Weak Credentials
 
 ```bash
-ADMIN_PASSWORD="${ADMIN_PASSWORD:-!234Qwer}"
+ADMIN_PASSWORD="${ADMIN_PASSWORD:-<REDACTED>}"
 ```
 
-If the `ADMIN_PASSWORD` environment variable is not set, the script silently uses `!234Qwer` as the permanent admin password. This is a well-known default that could be discovered from the public repository.
+If the `ADMIN_PASSWORD` environment variable is not set, the script silently uses `<REDACTED>` as the permanent admin password. This is a well-known default that could be discovered from the public repository.
 
 **Impact**: Unauthorized access to the dashboard if the default is not changed.
 **Fix**: Remove the default value and require the user to provide a password interactively or via environment variable. Add a prompt similar to how `00-deploy-infra.sh` handles `VSCODE_PASSWORD`.

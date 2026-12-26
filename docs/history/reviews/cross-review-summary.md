@@ -58,7 +58,7 @@ These issues were independently identified by both reviewers, confirming high se
 
 | # | Issue | Ref | Severity |
 |---|-------|-----|----------|
-| K | **Default admin password `!234Qwer` hardcoded** as fallback | C-04 | CRITICAL |
+| K | **Default admin password `<REDACTED>` hardcoded** as fallback | C-04 | CRITICAL |
 | L | **Access keys written to persistent `~/.aws/credentials`** profile, never cleaned up | C-05 | CRITICAL |
 | M | **`rm -rf *` in /tmp** without safe `cd` check | I-11 | IMPORTANT |
 | N | **Missing `set -e`** in `06e-memory` and `06f-opencost` | I-13 | IMPORTANT |
