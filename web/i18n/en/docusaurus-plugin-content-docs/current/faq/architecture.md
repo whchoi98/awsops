@@ -317,7 +317,7 @@ AWSops provides three optimized streaming modes for different response paths:
 // Multi-route synthesis: Real-time streaming via Converse Stream API
 async function synthesizeResponsesStreaming(results, send) {
   const command = new ConverseStreamCommand({
-    modelId: 'anthropic.claude-sonnet-4-6-20250514-v1:0',
+    modelId: 'global.anthropic.claude-sonnet-5-6',
     messages: [{ role: 'user', content: [{ text: synthesisPrompt }] }],
   });
   const response = await bedrockClient.send(command);

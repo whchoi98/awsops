@@ -28,7 +28,7 @@ flowchart TD
   ECR -->|"引用镜像"| RT
 
   AGENT -->|"MCP + SigV4"| GW["8 Gateways<br/>(125 tools)"]
-  AGENT -->|"Bedrock API"| MODEL["Claude Sonnet/Opus 4.6"]
+  AGENT -->|"Bedrock API"| MODEL["Claude Sonnet 5.6 / Opus 4.6"]
 ```
 
 ### AgentCore Runtime
@@ -359,7 +359,7 @@ AI API（`/api/ai`）解析 Bedrock 响应中的 `usage` 字段并传给 `record
 recordCall({
   inputTokens: usage.inputTokens,
   outputTokens: usage.outputTokens,
-  model: 'sonnet-4.6',
+  model: 'sonnet-5.6',
   // ...
 });
 ```
@@ -384,7 +384,7 @@ Bedrock 服务自动发布的指标：
 | 用途 | 掌握整体费用 | 掌握仪表板的费用占比 |
 
 :::tip 费用估算
-Bedrock token 费用 = (输入 token × 输入单价) + (输出 token × 输出单价)。以 Sonnet 4.6 为例，输入 $3/MTok，输出 $15/MTok。
+Bedrock token 费用 = (输入 token × 输入单价) + (输出 token × 输出单价)。以 Sonnet 5.6 为例，输入 $2/MTok，输出 $10/MTok。
 :::
 
 </details>

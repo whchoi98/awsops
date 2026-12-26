@@ -17,7 +17,7 @@ AWSops 是面向 AWS 和 Kubernetes 环境的实时运维仪表板。主要功�
 - **成本管理**：Cost Explorer、容器成本分析
 - **AI 助手**：通过自然语言查询进行 AWS 资源分析和问题排查
 
-基于 Steampipe、Next.js 14 和 Amazon Bedrock AgentCore 构建。
+基于 Steampipe、Next.js 16 和 Amazon Bedrock AgentCore 构建。
 
 </details>
 

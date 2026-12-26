@@ -65,8 +65,11 @@ GATEWAYS = _discover_gateways()
 
 # Bedrock Model / Bedrock 모델
 model = BedrockModel(
-    model_id="us.anthropic.claude-sonnet-4-6",
+    model_id="us.anthropic.claude-sonnet-5-6",
     region_name="us-east-1",
+    # Sonnet 5.6은 추론이 항상 켜져 있어 effort로 조절 (다단계 도구 사용 = medium)
+    # Sonnet 5.6 always reasons; effort controls it (multi-step tool use = medium)
+    additional_request_fields={"output_config": {"effort": "medium"}},
 )
 
 # ============================================================================
@@ -386,6 +389,11 @@ You MUST include "target_account_id": "{account_id}" in EVERY tool call's argume
 This is a non-negotiable requirement for cross-account access."""
 
 
+def message_text(message):
+    """text 블록만 이어 붙임 — 추론 블록이 먼저 올 수 있음 / Join text blocks only; a reasoning block may come first"""
+    return "".join(block["text"] for block in message.get("content", []) if "text" in block)
+
+
 # Main handler / 메인 핸들러
 @app.entrypoint
 def handler(payload):
@@ -428,7 +436,7 @@ def handler(payload):
             )
 
             response = agent(user_input)
-            return response.message['content'][0]['text']
+            return message_text(response.message)
 
     except Exception as e:
         logging.error(f"Gateway MCP error [{gateway_role}]: {e}")
@@ -440,7 +448,7 @@ def handler(payload):
             messages=history if history else None,
         )
         response = agent(user_input)
-        return response.message['content'][0]['text']
+        return message_text(response.message)
 
 
 if __name__ == "__main__":

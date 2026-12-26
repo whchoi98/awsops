@@ -1,7 +1,7 @@
 # 앱 모듈
 
 ## 역할
-Next.js 14 App Router 페이지 및 API 라우트. 각 하위 디렉토리는 라우트 세그먼트.
+Next.js 16 App Router 페이지 및 API 라우트. 각 하위 디렉토리는 라우트 세그먼트.
 
 ## 페이지 (40개)
 
@@ -94,7 +94,7 @@ Next.js 14 App Router 페이지 및 API 라우트. 각 하위 디렉토리는 �
 # App Module (English)
 
 ## Role
-Next.js 14 App Router pages and API routes. Each subdirectory is a route segment.
+Next.js 16 App Router pages and API routes. Each subdirectory is a route segment.
 
 ## Pages (40)
 

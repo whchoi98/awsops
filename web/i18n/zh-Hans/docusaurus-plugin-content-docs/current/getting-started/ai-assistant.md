@@ -112,7 +112,7 @@ AI 助手会分析问题，并自动将其分类到 10 个专业路由中最合�
 │  - 支持表格、列表、代码块                              │
 │                                                        │
 ├────────────────────────────────────────────────────────┤
-│  Network Gateway (17 tools)  │  Claude sonnet-4.6  │ 3.2s │
+│  Network Gateway (17 tools)  │  Claude sonnet-5.6  │ 3.2s │
 ├────────────────────────────────────────────────────────┤
 │  Tools: list_vpcs, get_vpc_network_details, ...        │
 │  Queried: aws_vpc, aws_vpc_subnet                      │
@@ -139,7 +139,7 @@ AI 助手会分析问题，并自动将其分类到 10 个专业路由中最合�
 
 可以在屏幕右上方的下拉菜单中选择模型：
 
-- **Claude Sonnet 4.6**：响应快速，适合一般性问题（默认值）
+- **Claude Sonnet 5.6**：响应快速，适合一般性问题（默认值）
 - **Claude Opus 4.6**：适合复杂分析和深度推理
 
 ## 关联问题

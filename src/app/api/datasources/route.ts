@@ -276,19 +276,25 @@ export async function POST(request: NextRequest) {
       try {
         const bedrockBody = JSON.stringify({
           anthropic_version: 'bedrock-2023-05-31',
-          max_tokens: 300,
+          max_tokens: 2048,
+          output_config: { effort: 'low' },
           system: systemPrompt,
           messages: [{ role: 'user', content: naturalLanguage }],
         });
         const response = await bedrockClient.send(new InvokeModelCommand({
-          modelId: 'global.anthropic.claude-sonnet-4-6',
+          modelId: 'global.anthropic.claude-sonnet-5-6',
           contentType: 'application/json',
           accept: 'application/json',
           body: new TextEncoder().encode(bedrockBody),
         }));
         const result = JSON.parse(new TextDecoder().decode(response.body));
-        let query = (result.content?.[0]?.text || '').trim();
+        // 추론 블록이 먼저 올 수 있어 text 블록만 사용 / Reasoning blocks may come first, so read text blocks only
+        let query = ((result.content || []) as Array<{ type?: string; text?: string }>)
+          .filter(b => b.type === 'text').map(b => b.text || '').join('').trim();
         query = query.replace(/^```(?:\w+)?\s*\n?/i, '').replace(/\n?```\s*$/i, '').trim();
+        if (!query) {
+          return NextResponse.json({ error: 'AI query generation returned no query' }, { status: 502 });
+        }
         const QUERY_LANGUAGES: Record<string, string> = {
           prometheus: 'PromQL', loki: 'LogQL', tempo: 'TraceQL',
           clickhouse: 'SQL', jaeger: 'Jaeger', dynatrace: 'DQL', datadog: 'Datadog',

@@ -61,7 +61,7 @@ Installs Steampipe + AWS/K8s/Trivy plugins. 380+ AWS tables available via Postgr
 bash scripts/02-setup-nextjs.sh
 ```
 
-Installs Next.js 14 app, registers Steampipe service, auto-detects MSP environment.
+Installs Next.js 16 app, registers Steampipe service, auto-detects MSP environment.
 
 ### Step 3: Production Build (EC2)
 

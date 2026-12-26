@@ -6,7 +6,7 @@ Build the AWSops dashboard for production and deploy via SSM.
 
 1. **Pre-flight checks**:
    - Verify no TypeScript errors: `npx tsc --noEmit`
-   - Verify no lint errors: `npx next lint`
+   - Verify no lint errors: `npm run lint`
 
 2. **Production build**:
    - Run `npm run build`

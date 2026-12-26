@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add FinOps MCP Lambda, deployment script renumbering, and CDK updates ([#17](https://github.com/whchoi98/awsops/pull/17))
 - Add streaming Bedrock diagnosis with per-section progress updates and idle timeout
 
+### Changed
+
+- Move the AI assistant, datasource query generation and AgentCore agent from Claude Sonnet 4.6 to Sonnet 5.6 (reasoning-aware response parsing, explicit effort, larger max_tokens); Opus 4.6 paths unchanged
+- Upgrade to Next.js 16.5.3 and React 19.3 (Turbopack build, ESLint flat config in `eslint.config.mjs`, `npm run lint` replaces `next lint`)
+
 ### Fixed
 
 - Recover pg pool slots on Steampipe FDW hangs (40s client-side hard timeout) and auto-restart Steampipe via watchdog when stuck backends pile up
@@ -330,6 +335,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - SNS 알림, 자동 수집 에이전트, 진단 기능 개편 ([#16](https://github.com/whchoi98/awsops/pull/16))
 - FinOps MCP Lambda, 배포 스크립트 번호 재정리, CDK 업데이트 ([#17](https://github.com/whchoi98/awsops/pull/17))
 - 스트리밍 Bedrock 진단 도입 (섹션별 진행 표시, 유휴 타임아웃)
+
+### Changed
+
+- AI 어시스턴트, 데이터소스 쿼리 생성, AgentCore 에이전트를 Claude Sonnet 4.6에서 Sonnet 5.6으로 변경 (추론 블록을 고려한 응답 처리, effort 명시, max_tokens 상향). Opus 4.6 경로는 그대로 유지
+- Next.js 16.5.3과 React 19.3으로 업그레이드 (Turbopack 빌드, ESLint flat config `eslint.config.mjs`, `next lint` 대신 `npm run lint`)
 
 ### Fixed
 

@@ -2,7 +2,7 @@
 
 ## Identity
 AWSops Dashboard v1.7.0 — AWS + Kubernetes 운영 대시보드.
-Steampipe, Next.js 14, Amazon Bedrock AgentCore 기반 실시간 모니터링 + AI 분석 플랫폼.
+Steampipe, Next.js 16, Amazon Bedrock AgentCore 기반 실시간 모니터링 + AI 분석 플랫폼.
 
 ## Architecture (Single EC2)
 ```
@@ -15,9 +15,9 @@ Browser → CloudFront (Lambda@Edge JWT) → ALB → EC2 t4g.2xlarge (Private Su
 ```
 
 ## Tech Stack
-- Frontend: Next.js 14 (App Router), TypeScript, Tailwind CSS (dark navy), Recharts, React Flow
+- Frontend: Next.js 16 (App Router), TypeScript, Tailwind CSS (dark navy), Recharts, React Flow
 - Data: Steampipe embedded PostgreSQL (380+ AWS, 60+ K8s tables), pg Pool (max 5, 120s timeout), node-cache 5min TTL
-- AI: Bedrock Claude Sonnet/Opus 4.6, AgentCore Runtime (Strands), 8 Gateways (125 MCP tools), Code Interpreter
+- AI: Bedrock Claude Sonnet 5.6 / Opus 4.6, AgentCore Runtime (Strands), 8 Gateways (125 MCP tools), Code Interpreter
 - Auth: Cognito + Lambda@Edge (JWT cookie)
 - IaC: CDK TypeScript (infra-cdk/)
 - Region: ap-northeast-2 (Lambda@Edge: us-east-1)

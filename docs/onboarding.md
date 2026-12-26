@@ -33,7 +33,7 @@ npm run build && npm run start
 All AWS data is queried through **Steampipe's embedded PostgreSQL** (port 9193), not the AWS SDK directly. This gives us SQL access to 380+ AWS tables and 60+ K8s tables.
 
 ### Architecture Layers
-1. **Frontend**: Next.js 14 App Router + Tailwind dark theme
+1. **Frontend**: Next.js 16 App Router + Tailwind dark theme
 2. **Data**: Steampipe pg Pool → node-cache (5min TTL)
 3. **AI**: Bedrock AgentCore → 8 Gateways → 125 MCP tools
 4. **Auth**: Cognito + Lambda@Edge + CloudFront
@@ -70,7 +70,7 @@ Quick deploy: `bash scripts/03-build-deploy.sh`
 |---------|-------------|
 | `npm run build` | Production build |
 | `npm run start` | Start production server |
-| `npx next lint` | Run ESLint |
+| `npm run lint` | Run ESLint |
 | `npx tsc --noEmit` | Type check |
 | `bash tests/run-all.sh` | Run project structure tests |
 

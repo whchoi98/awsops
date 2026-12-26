@@ -61,7 +61,7 @@ bash scripts/01-install-base.sh
 bash scripts/02-setup-nextjs.sh
 ```
 
-安装 Next.js 14 应用、注册 Steampipe 服务、自动检测 MSP 环境。
+安装 Next.js 16 应用、注册 Steampipe 服务、自动检测 MSP 环境。
 
 ### Step 3: 生产构建（EC2）
 

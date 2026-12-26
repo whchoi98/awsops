@@ -40,7 +40,7 @@ AgentCore 基于 Amazon Bedrock AgentCore Runtime 和 Gateway，负责 AI 助手
 | **引擎** | Strands Agent Framework |
 | **容器** | Docker arm64（存储在 ECR） |
 | **运行环境** | AgentCore 托管服务 |
-| **模型** | Claude Sonnet/Opus 4.6 |
+| **模型** | Claude Sonnet 5.6 / Opus 4.6 |
 
 ### 状态
 

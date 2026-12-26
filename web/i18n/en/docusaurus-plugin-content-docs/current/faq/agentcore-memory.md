@@ -28,7 +28,7 @@ flowchart TD
   ECR -->|"Image reference"| RT
 
   AGENT -->|"MCP + SigV4"| GW["8 Gateways<br/>(125 tools)"]
-  AGENT -->|"Bedrock API"| MODEL["Claude Sonnet/Opus 4.6"]
+  AGENT -->|"Bedrock API"| MODEL["Claude Sonnet 5.6 / Opus 4.6"]
 ```
 
 ### AgentCore Runtime
@@ -359,7 +359,7 @@ The AI API (`/api/ai`) parses the `usage` field from Bedrock responses and passe
 recordCall({
   inputTokens: usage.inputTokens,
   outputTokens: usage.outputTokens,
-  model: 'sonnet-4.6',
+  model: 'sonnet-5.6',
   // ...
 });
 ```
@@ -384,7 +384,7 @@ The `/awsops/bedrock` page displays both sources side by side:
 | Use case | Total cost visibility | Dashboard contribution |
 
 :::tip Cost Estimation
-Bedrock token cost = (input tokens x input price) + (output tokens x output price). For Sonnet 4.6: input $3/MTok, output $15/MTok.
+Bedrock token cost = (input tokens x input price) + (output tokens x output price). For Sonnet 5.6: input $2/MTok, output $10/MTok.
 :::
 
 </details>

@@ -24,12 +24,13 @@ interface Message {
 
 // Bedrock pricing (USD per 1M tokens) / Bedrock 가격 (USD / 100만 토큰)
 const TOKEN_PRICING: Record<string, { input: number; output: number }> = {
+  'sonnet-5.6': { input: 2, output: 10 },
   'sonnet-4.6': { input: 3, output: 15 },
   'opus-4.6': { input: 15, output: 75 },
 };
 
 function calcTokenCost(model: string, inputTokens: number, outputTokens: number): string {
-  const pricing = TOKEN_PRICING[model] || TOKEN_PRICING['sonnet-4.6'];
+  const pricing = TOKEN_PRICING[model] || TOKEN_PRICING['sonnet-5.6'];
   const cost = (inputTokens * pricing.input + outputTokens * pricing.output) / 1_000_000;
   return cost < 0.001 ? `$${cost.toFixed(5)}` : `$${cost.toFixed(4)}`;
 }
@@ -41,7 +42,7 @@ export default function AIPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [model, setModel] = useState<'sonnet-4.6' | 'opus-4.6'>('sonnet-4.6');
+  const [model, setModel] = useState<'sonnet-5.6' | 'opus-4.6'>('sonnet-5.6');
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [historyData, setHistoryData] = useState<any[]>([]);
@@ -238,7 +239,7 @@ export default function AIPage() {
         <div className="flex items-center gap-4">
           <select value={model} onChange={(e) => setModel(e.target.value as any)}
             className="bg-navy-900 border border-navy-600 rounded-lg px-3 py-2 text-xs text-gray-300 focus:ring-accent-cyan focus:border-accent-cyan">
-            <option value="sonnet-4.6">Claude Sonnet 4.6</option>
+            <option value="sonnet-5.6">Claude Sonnet 5.6</option>
             <option value="opus-4.6">Claude Opus 4.6</option>
           </select>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-accent-green/10 text-accent-green border border-accent-green/20">
@@ -364,7 +365,7 @@ export default function AIPage() {
                   <span>{t('ai.in')} <span className="text-accent-cyan">{(msg.inputTokens || 0).toLocaleString()}</span></span>
                   <span>{t('ai.out')} <span className="text-accent-green">{(msg.outputTokens || 0).toLocaleString()}</span></span>
                   <span className="text-gray-600">|</span>
-                  <span>{t('ai.cost')} <span className="text-accent-orange">{calcTokenCost(msg.model || 'sonnet-4.6', msg.inputTokens || 0, msg.outputTokens || 0)}</span></span>
+                  <span>{t('ai.cost')} <span className="text-accent-orange">{calcTokenCost(msg.model || 'sonnet-5.6', msg.inputTokens || 0, msg.outputTokens || 0)}</span></span>
                 </div>
               )}
             </div>

@@ -64,7 +64,7 @@ AI 어시스턴트는 10개의 전문 라우트를 통해 다양한 질문에 �
 <details>
 <summary>AI가 잘못된 답변을 하면 어떻게 하나요?</summary>
 
-AI 어시스턴트는 Amazon Bedrock (Claude Sonnet/Opus 4.6)을 기반으로 합니다.
+AI 어시스턴트는 Amazon Bedrock (Claude Sonnet 5.6 / Opus 4.6)을 기반으로 합니다.
 
 **데이터 정확성**
 - AWS 리소스 데이터는 Steampipe를 통해 **실시간** 조회

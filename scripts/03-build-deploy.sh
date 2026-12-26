@@ -12,7 +12,7 @@ set -e
 #   Known issues handled:                                                      #
 #     - basePath: /awsops in next.config.mjs                                   #
 #     - fetch URLs must use /awsops/api/* prefix                               #
-#     - .eslintrc.json: no-explicit-any off (Steampipe results are dynamic)   #
+#     - eslint.config.mjs: no-explicit-any off (Steampipe results are dynamic)   #
 #     - Components: default exports (not named)                                #
 #     - Production build required (dev mode = ALB health check failures)       #
 #                                                                              #
@@ -64,12 +64,12 @@ fi
 
 # Check eslint config for no-explicit-any
 #   FIX: Steampipe query results are dynamic (any type unavoidable).
-#   .eslintrc.json must have @typescript-eslint/no-explicit-any: off
-if grep -q "no-explicit-any" .eslintrc.json 2>/dev/null; then
-    echo -e "  ${GREEN}OK${NC}  .eslintrc.json: no-explicit-any off"
+#   eslint.config.mjs must have @typescript-eslint/no-explicit-any: off
+if grep -q "no-explicit-any" eslint.config.mjs 2>/dev/null; then
+    echo -e "  ${GREEN}OK${NC}  eslint.config.mjs: no-explicit-any off"
     CHECKS_PASSED=$((CHECKS_PASSED+1))
 else
-    echo -e "  ${RED}WARN${NC} .eslintrc.json missing no-explicit-any rule"
+    echo -e "  ${RED}WARN${NC} eslint.config.mjs missing no-explicit-any rule"
     CHECKS_WARNED=$((CHECKS_WARNED+1))
 fi
 

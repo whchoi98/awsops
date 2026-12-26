@@ -17,7 +17,7 @@ AWSops is a real-time operations dashboard for AWS and Kubernetes environments. 
 - **Cost Management**: Cost Explorer, container cost analysis
 - **AI Assistant**: Natural language queries for AWS resource analysis and troubleshooting
 
-Built on Steampipe, Next.js 14, and Amazon Bedrock AgentCore.
+Built on Steampipe, Next.js 16, and Amazon Bedrock AgentCore.
 
 </details>
 

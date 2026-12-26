@@ -330,7 +330,7 @@ AWSops 按路径提供 3 种优化的流式传输模式：
 // 多路由合成: 通过 Converse Stream API 实时流式传输
 async function synthesizeResponsesStreaming(results, send) {
   const command = new ConverseStreamCommand({
-    modelId: 'anthropic.claude-sonnet-4-6-20250514-v1:0',
+    modelId: 'global.anthropic.claude-sonnet-5-6',
     messages: [{ role: 'user', content: [{ text: synthesisPrompt }] }],
   });
   const response = await bedrockClient.send(command);

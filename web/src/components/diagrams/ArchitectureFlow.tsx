@@ -77,7 +77,7 @@ export default function ArchitectureFlow() {
         color: THEME.green,
         details: 't4g.2xlarge ARM64 Graviton\nPrivate Subnet',
         children: [
-          { label: 'Next.js 14', color: THEME.cyan },
+          { label: 'Next.js 16', color: THEME.cyan },
           { label: 'Steampipe', color: THEME.green },
         ],
       },

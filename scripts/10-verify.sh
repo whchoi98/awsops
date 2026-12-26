@@ -159,8 +159,8 @@ BP=$(grep -q "basePath.*awsops" "$WORK_DIR/next.config.mjs" 2>/dev/null && echo 
 check "next.config.mjs basePath: /awsops" "$BP"
 
 # eslint no-explicit-any
-ES=$(grep -q "no-explicit-any" "$WORK_DIR/.eslintrc.json" 2>/dev/null && echo "OK" || echo "MISSING")
-check ".eslintrc.json no-explicit-any: off" "$ES"
+ES=$(grep -q "no-explicit-any" "$WORK_DIR/eslint.config.mjs" 2>/dev/null && echo "OK" || echo "MISSING")
+check "eslint.config.mjs no-explicit-any: off" "$ES"
 
 # aws.spc ignore_error_codes
 SC=$(grep -q "ignore_error_codes" ~/.steampipe/config/aws.spc 2>/dev/null && echo "OK" || echo "MISSING")

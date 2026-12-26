@@ -40,7 +40,7 @@ AgentCore는 Amazon Bedrock AgentCore Runtime과 Gateway를 기반으로 AI 어�
 | **엔진** | Strands Agent Framework |
 | **컨테이너** | Docker arm64 (ECR 저장) |
 | **실행 환경** | AgentCore 관리형 서비스 |
-| **모델** | Claude Sonnet/Opus 4.6 |
+| **모델** | Claude Sonnet 5.6 / Opus 4.6 |
 
 ### 상태
 

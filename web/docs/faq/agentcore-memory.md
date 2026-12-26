@@ -28,7 +28,7 @@ flowchart TD
   ECR -->|"이미지 참조"| RT
 
   AGENT -->|"MCP + SigV4"| GW["8 Gateways<br/>(125 tools)"]
-  AGENT -->|"Bedrock API"| MODEL["Claude Sonnet/Opus 4.6"]
+  AGENT -->|"Bedrock API"| MODEL["Claude Sonnet 5.6 / Opus 4.6"]
 ```
 
 ### AgentCore Runtime
@@ -359,7 +359,7 @@ AI API(`/api/ai`)에서 Bedrock 응답의 `usage` 필드를 파싱하여 `record
 recordCall({
   inputTokens: usage.inputTokens,
   outputTokens: usage.outputTokens,
-  model: 'sonnet-4.6',
+  model: 'sonnet-5.6',
   // ...
 });
 ```
@@ -384,7 +384,7 @@ Bedrock 서비스가 자동으로 발행하는 메트릭:
 | 용도 | 전체 비용 파악 | 대시보드 기여분 파악 |
 
 :::tip 비용 추정
-Bedrock 토큰 비용 = (입력 토큰 × 입력 단가) + (출력 토큰 × 출력 단가). Sonnet 4.6 기준 입력 $3/MTok, 출력 $15/MTok입니다.
+Bedrock 토큰 비용 = (입력 토큰 × 입력 단가) + (출력 토큰 × 출력 단가). Sonnet 5.6 기준 입력 $2/MTok, 출력 $10/MTok입니다.
 :::
 
 </details>

@@ -1,6 +1,6 @@
 # AWSops 대시보드 v1.8.0
 
-> Steampipe, Next.js 14, Amazon Bedrock AgentCore 기반 AWS + Kubernetes 운영 대시보드
+> Steampipe, Next.js 16, Amazon Bedrock AgentCore 기반 AWS + Kubernetes 운영 대시보드
 
 실시간 AWS/K8s 리소스 모니터링, 네트워크 트러블슈팅, CIS 컴플라이언스 스캔, AI 기반 분석을 단일 대시보드에서 제공합니다.
 
@@ -73,7 +73,7 @@
 | Category | Page | Path | Features / 기능 |
 |----------|------|------|-----------------|
 | **Overview** | Dashboard | `/awsops` | 18 StatsCards, Live Resources, Charts, Warnings |
-| | AI Assistant | `/awsops/ai` | Claude Sonnet/Opus 4.6, SSE streaming, multi-route |
+| | AI Assistant | `/awsops/ai` | Claude Sonnet 5.6 / Opus 4.6, SSE streaming, multi-route |
 | | AgentCore | `/awsops/agentcore` | Runtime status, 8 Gateways, 125 tools |
 | | Bedrock | `/awsops/bedrock` | Model usage, token costs, prompt caching, Account vs AWSops |
 | | Accounts | /awsops/accounts | Multi-account management, target account CRUD (admin only) |
@@ -149,7 +149,7 @@ User Question / 사용자 질문
 ```
 
 ### 모델
-- **Claude Sonnet 4.6** (`global.anthropic.claude-sonnet-4-6`) — Fast responses / 빠른 응답 (default)
+- **Claude Sonnet 5.6** (`global.anthropic.claude-sonnet-5-6`) — Fast responses / 빠른 응답 (default)
 - **Claude Opus 4.6** (`global.anthropic.claude-opus-4-6-v1`) — Deep analysis / 심층 분석
 
 ### 8 AgentCore Gateways (125 MCP Tools)
@@ -192,7 +192,7 @@ User Question / 사용자 질문
 | Path / 경로 | Data Source / 데이터 소스 | Response Time / 응답 시간 |
 |------|-----------|----------|
 | Dashboard pages | Steampipe pg Pool -> AWS API | ~2s (instant with cache) |
-| AI (AWS resources) | Steampipe + Bedrock Sonnet 4.6 | ~5s |
+| AI (AWS resources) | Steampipe + Bedrock Sonnet 5.6 | ~5s |
 | AI (network analysis) | AgentCore -> Gateway MCP -> Lambda | ~30-60s |
 | AI (code execution) | Bedrock + Code Interpreter | ~10s |
 | CIS Compliance | Powerpipe -> Steampipe -> AWS API | ~3-5min |
@@ -374,10 +374,10 @@ awsops/
 
 | Layer | Technology |
 |-------|-----------|
-| Frontend | Next.js 14 (App Router), TypeScript, Tailwind CSS (dark navy theme), Recharts, React Flow |
+| Frontend | Next.js 16 (App Router), TypeScript, Tailwind CSS (dark navy theme), Recharts, React Flow |
 | Backend | Node.js 20, pg (PostgreSQL client), node-cache |
 | Data | Steampipe (embedded PostgreSQL, 380+ AWS tables, 60+ K8s tables), Powerpipe |
-| AI | Amazon Bedrock (Claude Sonnet/Opus 4.6, ap-northeast-2 global.*), AgentCore Runtime (Strands), 8 AgentCore Gateways (MCP), Code Interpreter |
+| AI | Amazon Bedrock (Claude Sonnet 5.6 / Opus 4.6, ap-northeast-2 global.*), AgentCore Runtime (Strands), 8 AgentCore Gateways (MCP), Code Interpreter |
 | Auth | Amazon Cognito (User Pool + Hosted UI), Lambda@Edge (JWT, Python 3.12) |
 | IaC | CDK TypeScript (`infra-cdk/`) — AwsopsStack, CognitoStack |
 | Container | Docker (arm64), ECR |
@@ -398,7 +398,7 @@ awsops/
 | AgentCore Runtime | ap-northeast-2 | Strands AI Agent |
 | AgentCore Gateway (x8) | ap-northeast-2 | MCP tool routing / MCP 도구 라우팅 |
 | AgentCore Code Interpreter | ap-northeast-2 | Python Sandbox |
-| Bedrock (Sonnet/Opus 4.6) | ap-northeast-2 | AI models (global.* cross-region inference) |
+| Bedrock (Sonnet 5.6 / Opus 4.6) | ap-northeast-2 | AI models (global.* cross-region inference) |
 | ECR | ap-northeast-2 | Agent Docker image |
 | DynamoDB | ap-northeast-2 | Table data queries |
 | ElastiCache | ap-northeast-2 | Redis/Memcached cluster monitoring |
@@ -453,7 +453,7 @@ See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for details.
 
 # AWSops Dashboard v1.8.0 (English)
 
-> AWS + Kubernetes Operations Dashboard — Steampipe, Next.js 14, Amazon Bedrock AgentCore
+> AWS + Kubernetes Operations Dashboard — Steampipe, Next.js 16, Amazon Bedrock AgentCore
 
 Real-time AWS/K8s resource monitoring, network troubleshooting, CIS compliance scanning, and AI-powered analysis in a single dashboard.
 

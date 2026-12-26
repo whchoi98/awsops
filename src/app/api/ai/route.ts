@@ -41,9 +41,26 @@ function getCodeInterpreterName(): string {
 // Available Bedrock models / 사용 가능한 Bedrock 모델
 // Seoul region uses global.* prefix for cross-region inference / 서울 리전은 global.* 접두사 사용
 const MODELS: Record<string, string> = {
-  'sonnet-4.6': 'global.anthropic.claude-sonnet-4-6',
+  'sonnet-5.6': 'global.anthropic.claude-sonnet-5-6',
   'opus-4.6': 'global.anthropic.claude-opus-4-6-v1',
 };
+const DEFAULT_MODEL_KEY = 'sonnet-5.6';
+
+// 이전 화면이 보내는 'sonnet-4.6' 같은 옛 키는 기본 모델로 처리 / Stale keys (e.g. 'sonnet-4.6' from an old tab) fall back to the default
+function resolveModelKey(key?: string): string {
+  return key && MODELS[key] ? key : DEFAULT_MODEL_KEY;
+}
+
+// Sonnet 5.6은 추론(adaptive thinking)이 항상 켜져 있어 effort로 조절. Opus 4.6에는 보내지 않음(추론 기본 꺼짐)
+// Sonnet 5.6 always reasons (adaptive), so effort controls it. Not sent to Opus 4.6 (reasoning is off by default there)
+function effortFor(modelId: string, effort: 'low' | 'medium'): { output_config?: { effort: string } } {
+  return modelId.includes('claude-sonnet-5-6') ? { output_config: { effort } } : {};
+}
+
+// 추론 블록이 text 블록보다 먼저 올 수 있어 종류로 선택 / Reasoning blocks may precede text, so select by type
+function textFromContent(content: Array<{ type?: string; text?: string }> | undefined): string {
+  return (content || []).filter(b => b.type === 'text').map(b => b.text || '').join('');
+}
 
 // AWS SDK clients / AWS SDK 클라이언트
 const bedrockClient = new BedrockRuntimeClient({ region: BEDROCK_REGION });
@@ -402,20 +419,21 @@ async function classifyIntent(messages: Array<{role: string; content: string}>):
     const recentMessages = messages.slice(-10);
     const body = JSON.stringify({
       anthropic_version: 'bedrock-2023-05-31',
-      max_tokens: 100,
+      max_tokens: 1024,
+      ...effortFor(MODELS[DEFAULT_MODEL_KEY], 'low'),
       system: CLASSIFICATION_PROMPT,
       messages: recentMessages.map(m => ({ role: m.role, content: m.content })),
     });
 
     const response = await bedrockClient.send(new InvokeModelCommand({
-      modelId: MODELS['sonnet-4.6'],
+      modelId: MODELS[DEFAULT_MODEL_KEY],
       contentType: 'application/json',
       accept: 'application/json',
       body: new TextEncoder().encode(body),
     }));
 
     const result = JSON.parse(new TextDecoder().decode(response.body));
-    const text = result.content?.[0]?.text || '';
+    const text = textFromContent(result.content);
     const usage = { inputTokens: result.usage?.input_tokens || 0, outputTokens: result.usage?.output_tokens || 0 };
 
     // Parse multi-route: {"routes": ["network", "cost"]} / 멀티 라우트 파싱
@@ -508,18 +526,19 @@ async function generateSQL(messages: Array<{role: string; content: string}>, acc
     }
     const body = JSON.stringify({
       anthropic_version: 'bedrock-2023-05-31',
-      max_tokens: 500,
+      max_tokens: 2048,
+      ...effortFor(MODELS[DEFAULT_MODEL_KEY], 'low'),
       system: systemPrompt,
       messages: messages.slice(-6).map(m => ({ role: m.role, content: m.content })),
     });
     const response = await bedrockClient.send(new InvokeModelCommand({
-      modelId: MODELS['sonnet-4.6'],
+      modelId: MODELS[DEFAULT_MODEL_KEY],
       contentType: 'application/json',
       accept: 'application/json',
       body: new TextEncoder().encode(body),
     }));
     const result = JSON.parse(new TextDecoder().decode(response.body));
-    let sql = (result.content?.[0]?.text || '').trim();
+    let sql = textFromContent(result.content).trim();
     sql = sql.replace(/^```(?:sql)?\s*\n?/i, '').replace(/\n?```\s*$/i, '').trim();
     if (!sql.toLowerCase().startsWith('select')) return null;
     return sql;
@@ -547,18 +566,19 @@ async function generateDatasourceQuery(
   try {
     const body = JSON.stringify({
       anthropic_version: 'bedrock-2023-05-31',
-      max_tokens: 300,
+      max_tokens: 2048,
+      ...effortFor(MODELS[DEFAULT_MODEL_KEY], 'low'),
       system: DATASOURCE_QUERY_PROMPTS[dsType],
       messages: messages.slice(-6).map(m => ({ role: m.role, content: m.content })),
     });
     const response = await bedrockClient.send(new InvokeModelCommand({
-      modelId: MODELS['sonnet-4.6'],
+      modelId: MODELS[DEFAULT_MODEL_KEY],
       contentType: 'application/json',
       accept: 'application/json',
       body: new TextEncoder().encode(body),
     }));
     const result = JSON.parse(new TextDecoder().decode(response.body));
-    let query = (result.content?.[0]?.text || '').trim();
+    let query = textFromContent(result.content).trim();
     query = query.replace(/^```(?:\w+)?\s*\n?/i, '').replace(/\n?```\s*$/i, '').trim();
     return query || null;
   } catch (err: any) {
@@ -857,12 +877,13 @@ async function simulateStreaming(
 // Bedrock 스트리밍 헬퍼: 응답 청크를 SSE 이벤트로 전송
 // ============================================================================
 async function streamBedrockToSSE(
-  params: { modelId: string; system: string; messages: Array<{role: string; content: string}>; maxTokens?: number },
+  params: { modelId: string; system: string; messages: Array<{role: string; content: string}>; maxTokens?: number; effort?: 'low' | 'medium' },
   send: (event: string, data: any) => void,
 ): Promise<{ content: string; inputTokens: number; outputTokens: number }> {
   const body = JSON.stringify({
     anthropic_version: 'bedrock-2023-05-31',
-    max_tokens: params.maxTokens || 4096,
+    max_tokens: params.maxTokens || 8192,
+    ...effortFor(params.modelId, params.effort || 'low'),
     system: params.system,
     messages: params.messages,
   });
@@ -923,7 +944,8 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
-  const { messages, model: modelKey, stream: useStream, lang: clientLang, accountId: rawAccountId } = reqBody;
+  const { messages, model: requestedModel, stream: useStream, lang: clientLang, accountId: rawAccountId } = reqBody;
+  const modelKey = resolveModelKey(requestedModel);
 
   // Account context / 계정 컨텍스트
   const accountId = rawAccountId && validateAccountId(rawAccountId) ? rawAccountId : undefined;
@@ -1000,7 +1022,7 @@ export async function POST(request: NextRequest) {
         // Handler: Code Interpreter / 핸들러: 코드 인터프리터
         if (config.handler === 'code') {
           send('status', { step: 'generating', message: STATUS.codeGenerating });
-          const modelId = MODELS[modelKey || 'sonnet-4.6'] || MODELS['sonnet-4.6'];
+          const modelId = MODELS[resolveModelKey(modelKey)];
           const codeSystemPrompt = SYSTEM_PROMPT + `\n\nThe user wants to execute code. If they provide code, wrap it in a \`\`\`python code block. If they describe a task, generate Python code to accomplish it and wrap it in a \`\`\`python code block. Always include print statements to show results.`;
           // Stream code generation / 코드 생성 스트리밍
           const codeStreamResult = await streamBedrockToSSE(
@@ -1019,13 +1041,13 @@ export async function POST(request: NextRequest) {
             // Send execution result as chunk / 실행 결과를 chunk로 전송
             send('chunk', { delta: executionBlock });
             send('done', {
-              content: aiText + executionBlock, model: modelKey || 'sonnet-4.6',
+              content: aiText + executionBlock, model: modelKey || DEFAULT_MODEL_KEY,
               via: `Bedrock + ${config.display}`, queriedResources: ['code-interpreter'], route,
               inputTokens: totalInputTokens, outputTokens: totalOutputTokens,
             });
           } else {
             send('done', {
-              content: aiText, model: modelKey || 'sonnet-4.6',
+              content: aiText, model: modelKey || DEFAULT_MODEL_KEY,
               via: 'Bedrock (code request)', queriedResources: [], route,
               inputTokens: totalInputTokens, outputTokens: totalOutputTokens,
             });
@@ -1081,7 +1103,7 @@ export async function POST(request: NextRequest) {
               .map(r => r.value);
 
             if (successResults.length > 0) {
-              const modelId = MODELS[modelKey || 'sonnet-4.6'] || MODELS['sonnet-4.6'];
+              const modelId = MODELS[resolveModelKey(modelKey)];
               const isMultiDs = successResults.length > 1;
               send('status', { step: 'datasource-analyzing', message: isMultiDs
                 ? `${successResults.length}개 데이터소스 상관 분석 중...`
@@ -1098,7 +1120,7 @@ export async function POST(request: NextRequest) {
 
               const correlationHint = isMultiDs ? '\n\nIMPORTANT: The user asked about multiple datasources. Provide cross-source correlation analysis — identify patterns, correlations, and potential root causes across the different data sources.' : '';
               const streamResult = await streamBedrockToSSE(
-                { modelId, system: SYSTEM_PROMPT + correlationHint, messages: bedrockMessages },
+                { modelId, system: SYSTEM_PROMPT + correlationHint, messages: bedrockMessages, effort: isMultiDs ? 'medium' : 'low' },
                 send,
               );
               totalInputTokens += streamResult.inputTokens;
@@ -1107,9 +1129,9 @@ export async function POST(request: NextRequest) {
               const dsTools = successResults.map(s => `${s.dsType}: ${s.dsQuery}`);
               const viaStr = successResults.map(s => `${DATASOURCE_TYPES[s.dsType].label} (${s.result.rows.length} rows)`).join(' + ');
               const dsTimeMs = Date.now() - callStartTime;
-              recordAndSave({ route, gateway: `datasource:${successResults.map(s => s.dsType).join('+')}`, responseTimeMs: dsTimeMs, usedTools: dsTools, success: true, via: viaStr, question: lastMessage, summary: dsContent, userId: currentUser.email, inputTokens: totalInputTokens, outputTokens: totalOutputTokens, model: modelKey || 'sonnet-4.6' });
+              recordAndSave({ route, gateway: `datasource:${successResults.map(s => s.dsType).join('+')}`, responseTimeMs: dsTimeMs, usedTools: dsTools, success: true, via: viaStr, question: lastMessage, summary: dsContent, userId: currentUser.email, inputTokens: totalInputTokens, outputTokens: totalOutputTokens, model: modelKey || DEFAULT_MODEL_KEY });
               send('done', {
-                content: dsContent, model: modelKey || 'sonnet-4.6',
+                content: dsContent, model: modelKey || DEFAULT_MODEL_KEY,
                 via: `Datasource Analytics: ${viaStr}`,
                 queriedResources: successResults.map(s => s.dsType), route,
                 usedTools: dsTools,
@@ -1137,21 +1159,21 @@ export async function POST(request: NextRequest) {
               `🤖 ${collector.displayName} 분석 중...`,
               `🤖 正在使用 ${collector.displayName} 分析...`) });
 
-            const modelId = MODELS[modelKey || 'sonnet-4.6'] || MODELS['sonnet-4.6'];
+            const modelId = MODELS[resolveModelKey(modelKey)];
             const bedrockMessages = messages.slice(-10).map((m: any) => ({ role: m.role, content: m.content }));
             bedrockMessages[bedrockMessages.length - 1].content += context;
 
             const streamResult = await streamBedrockToSSE(
-              { modelId, system: collector.analysisPrompt, messages: bedrockMessages, maxTokens: 8192 },
+              { modelId, system: collector.analysisPrompt, messages: bedrockMessages, maxTokens: 16384, effort: 'medium' },
               send,
             );
             totalInputTokens += streamResult.inputTokens;
             totalOutputTokens += streamResult.outputTokens;
 
             const timeMs = Date.now() - callStartTime;
-            recordAndSave({ route, gateway: route, responseTimeMs: timeMs, usedTools: data.usedTools, success: true, via: data.viaSummary, question: lastMessage, summary: streamResult.content || '', userId: currentUser.email, inputTokens: totalInputTokens, outputTokens: totalOutputTokens, model: modelKey || 'sonnet-4.6' });
+            recordAndSave({ route, gateway: route, responseTimeMs: timeMs, usedTools: data.usedTools, success: true, via: data.viaSummary, question: lastMessage, summary: streamResult.content || '', userId: currentUser.email, inputTokens: totalInputTokens, outputTokens: totalOutputTokens, model: modelKey || DEFAULT_MODEL_KEY });
             send('done', {
-              content: streamResult.content || 'No response', model: modelKey || 'sonnet-4.6',
+              content: streamResult.content || 'No response', model: modelKey || DEFAULT_MODEL_KEY,
               via: data.viaSummary, queriedResources: data.queriedResources, route,
               usedTools: data.usedTools,
               inputTokens: totalInputTokens, outputTokens: totalOutputTokens,
@@ -1167,7 +1189,7 @@ export async function POST(request: NextRequest) {
         // Handler: SQL (aws-data) / SQL 핸들러
         if (config.handler === 'sql') {
           send('status', { step: 'sql-generating', message: STATUS.sqlGenerating });
-          const modelId = MODELS[modelKey || 'sonnet-4.6'] || MODELS['sonnet-4.6'];
+          const modelId = MODELS[resolveModelKey(modelKey)];
           let sql = await generateSQL(messages, accountId, account?.alias);
           let queryResult: { data: string; rowCount: number; error?: string } | null = null;
 
@@ -1202,9 +1224,9 @@ export async function POST(request: NextRequest) {
             const sqlTools = extractUsedTools(sqlContent);
             if (sql) sqlTools.push(`steampipe: ${sql.match(/FROM\s+(\w+)/i)?.[1] || 'query'}`);
             const sqlTimeMs = Date.now() - callStartTime;
-            recordAndSave({ route, gateway: 'steampipe', responseTimeMs: sqlTimeMs, usedTools: sqlTools, success: true, via: `${config.display} (${queryResult.rowCount} rows)`, question: lastMessage, summary: sqlContent, userId: currentUser.email, inputTokens: totalInputTokens, outputTokens: totalOutputTokens, model: modelKey || 'sonnet-4.6' });
+            recordAndSave({ route, gateway: 'steampipe', responseTimeMs: sqlTimeMs, usedTools: sqlTools, success: true, via: `${config.display} (${queryResult.rowCount} rows)`, question: lastMessage, summary: sqlContent, userId: currentUser.email, inputTokens: totalInputTokens, outputTokens: totalOutputTokens, model: modelKey || DEFAULT_MODEL_KEY });
             send('done', {
-              content: sqlContent, model: modelKey || 'sonnet-4.6',
+              content: sqlContent, model: modelKey || DEFAULT_MODEL_KEY,
               via: `${config.display} (${queryResult.rowCount} rows)`, queriedResources: ['steampipe'], route,
               usedTools: sqlTools,
               inputTokens: totalInputTokens, outputTokens: totalOutputTokens,
@@ -1254,9 +1276,9 @@ export async function POST(request: NextRequest) {
             const finalTools = Array.from(new Set([...dedupedTools, ...synthesizedTools]));
             const viaList = successful.map(s => s.via).join(' + ');
             const multiTimeMs = Date.now() - callStartTime;
-            recordAndSave({ route, gateway: `multi:${routes.join('+')}`, responseTimeMs: multiTimeMs, usedTools: finalTools, success: true, via: `Multi-Route: ${viaList}`, question: lastMsg, summary: synthesized, userId: currentUser.email, inputTokens: totalInputTokens, outputTokens: totalOutputTokens, model: modelKey || 'sonnet-4.6' });
+            recordAndSave({ route, gateway: `multi:${routes.join('+')}`, responseTimeMs: multiTimeMs, usedTools: finalTools, success: true, via: `Multi-Route: ${viaList}`, question: lastMsg, summary: synthesized, userId: currentUser.email, inputTokens: totalInputTokens, outputTokens: totalOutputTokens, model: modelKey || DEFAULT_MODEL_KEY });
             send('done', {
-              content: synthesized, model: modelKey || 'sonnet-4.6',
+              content: synthesized, model: modelKey || DEFAULT_MODEL_KEY,
               via: `Multi-Route: ${viaList}`, queriedResources: allResources, route, routes,
               usedTools: finalTools,
               inputTokens: totalInputTokens, outputTokens: totalOutputTokens,
@@ -1264,7 +1286,7 @@ export async function POST(request: NextRequest) {
           } else if (successful.length === 1) {
             await simulateStreaming(successful[0].content, send);
             send('done', {
-              content: successful[0].content, model: modelKey || 'sonnet-4.6',
+              content: successful[0].content, model: modelKey || DEFAULT_MODEL_KEY,
               via: successful[0].via, queriedResources: allResources, route, routes,
               usedTools: dedupedTools,
               inputTokens: totalInputTokens, outputTokens: totalOutputTokens,
@@ -1272,7 +1294,7 @@ export async function POST(request: NextRequest) {
           } else {
             // 모든 Gateway 실패 → Bedrock Direct 스트리밍 폴백 / All gateways failed → Bedrock Direct streaming fallback
             send('status', { step: 'fallback', message: STATUS.gatewayTimeout });
-            const modelId = MODELS[modelKey || 'sonnet-4.6'] || MODELS['sonnet-4.6'];
+            const modelId = MODELS[resolveModelKey(modelKey)];
             try {
               const mfStreamResult = await streamBedrockToSSE(
                 { modelId, system: SYSTEM_PROMPT, messages: messages.slice(-10).map((m: any) => ({ role: m.role, content: m.content })) },
@@ -1283,7 +1305,7 @@ export async function POST(request: NextRequest) {
               const mfContent = mfStreamResult.content || 'No response';
               const mfTools = extractUsedTools(mfContent);
               send('done', {
-                content: mfContent, model: modelKey || 'sonnet-4.6',
+                content: mfContent, model: modelKey || DEFAULT_MODEL_KEY,
                 via: `Bedrock Direct (multi-route fallback: ${routes.join('+')} timed out)`, queriedResources: [], route, routes,
                 usedTools: mfTools,
                 inputTokens: totalInputTokens, outputTokens: totalOutputTokens,
@@ -1321,9 +1343,9 @@ export async function POST(request: NextRequest) {
           const finalContent = cleanedResponse || agentResponse;
           // Simulate streaming for AgentCore responses / AgentCore 응답 타이핑 시뮬레이션
           await simulateStreaming(finalContent, send);
-          recordAndSave({ route, gateway, responseTimeMs, usedTools, success: true, via: `AgentCore → ${config.display}`, question: lastMessage, summary: finalContent, userId: currentUser.email, inputTokens: totalInputTokens, outputTokens: totalOutputTokens, model: modelKey || 'sonnet-4.6' });
+          recordAndSave({ route, gateway, responseTimeMs, usedTools, success: true, via: `AgentCore → ${config.display}`, question: lastMessage, summary: finalContent, userId: currentUser.email, inputTokens: totalInputTokens, outputTokens: totalOutputTokens, model: modelKey || DEFAULT_MODEL_KEY });
           send('done', {
-            content: finalContent, model: 'sonnet-4.6',
+            content: finalContent, model: DEFAULT_MODEL_KEY,
             via: `AgentCore → ${config.display}`, queriedResources: [`${gateway}-gateway`], route, routes,
             usedTools,
             inputTokens: totalInputTokens, outputTokens: totalOutputTokens,
@@ -1334,7 +1356,7 @@ export async function POST(request: NextRequest) {
 
         // Fallback: Bedrock Direct streaming / 폴백: Bedrock 직접 스트리밍
         send('status', { step: 'fallback', message: STATUS.fallback });
-        const modelId = MODELS[modelKey || 'sonnet-4.6'] || MODELS['sonnet-4.6'];
+        const modelId = MODELS[resolveModelKey(modelKey)];
         const fbStreamResult = await streamBedrockToSSE(
           { modelId, system: SYSTEM_PROMPT, messages: messages.slice(-10).map((m: any) => ({ role: m.role, content: m.content })) },
           send,
@@ -1344,9 +1366,9 @@ export async function POST(request: NextRequest) {
         const fallbackContent = fbStreamResult.content || 'No response';
         const fallbackTools = extractUsedTools(fallbackContent);
         const fbTimeMs = Date.now() - callStartTime;
-        recordAndSave({ route, gateway: 'bedrock-fallback', responseTimeMs: fbTimeMs, usedTools: fallbackTools, success: false, via: `Bedrock Direct (fallback)`, question: lastMessage, summary: fallbackContent, userId: currentUser.email, inputTokens: totalInputTokens, outputTokens: totalOutputTokens, model: modelKey || 'sonnet-4.6' });
+        recordAndSave({ route, gateway: 'bedrock-fallback', responseTimeMs: fbTimeMs, usedTools: fallbackTools, success: false, via: `Bedrock Direct (fallback)`, question: lastMessage, summary: fallbackContent, userId: currentUser.email, inputTokens: totalInputTokens, outputTokens: totalOutputTokens, model: modelKey || DEFAULT_MODEL_KEY });
         send('done', {
-          content: fallbackContent, model: modelKey || 'sonnet-4.6',
+          content: fallbackContent, model: modelKey || DEFAULT_MODEL_KEY,
           via: `Bedrock Direct (fallback from ${config.display})`, queriedResources: [], route,
           usedTools: fallbackTools,
           inputTokens: totalInputTokens, outputTokens: totalOutputTokens,
@@ -1380,17 +1402,17 @@ async function handleSingleRoute(
 
   // Code handler / 코드 핸들러
   if (config.handler === 'code') {
-    const modelId = MODELS[modelKey || 'sonnet-4.6'] || MODELS['sonnet-4.6'];
+    const modelId = MODELS[resolveModelKey(modelKey)];
     const codeSystemPrompt = SYSTEM_PROMPT + `\n\nThe user wants to execute code. If they provide code, wrap it in a \`\`\`python code block. If they describe a task, generate Python code to accomplish it and wrap it in a \`\`\`python code block. Always include print statements to show results.`;
     const body = JSON.stringify({
-      anthropic_version: 'bedrock-2023-05-31', max_tokens: 4096, system: codeSystemPrompt,
+      anthropic_version: 'bedrock-2023-05-31', max_tokens: 8192, ...effortFor(modelId, 'low'), system: codeSystemPrompt,
       messages: messages.slice(-10).map((m: any) => ({ role: m.role, content: m.content })),
     });
     const aiResponse = await bedrockClient.send(new InvokeModelCommand({
       modelId, contentType: 'application/json', accept: 'application/json',
       body: new TextEncoder().encode(body),
     }));
-    const aiText = JSON.parse(new TextDecoder().decode(aiResponse.body)).content?.[0]?.text || '';
+    const aiText = textFromContent(JSON.parse(new TextDecoder().decode(aiResponse.body)).content);
     const pythonCode = extractPythonCode(aiText) || extractPythonCode(lastMessage);
     if (pythonCode) {
       const codeResult = await executeCodeInterpreter(pythonCode);
@@ -1402,7 +1424,7 @@ async function handleSingleRoute(
 
   // SQL handler / SQL 핸들러
   if (config.handler === 'sql') {
-    const modelId = MODELS[modelKey || 'sonnet-4.6'] || MODELS['sonnet-4.6'];
+    const modelId = MODELS[resolveModelKey(modelKey)];
     let sql = await generateSQL(messages, accountId, accountAlias);
     let queryResult: { data: string; rowCount: number; error?: string } | null = null;
     for (let attempt = 0; attempt < 2 && sql; attempt++) {
@@ -1421,14 +1443,14 @@ async function handleSingleRoute(
       const bedrockMessages = messages.slice(-10).map((m: any) => ({ role: m.role, content: m.content }));
       bedrockMessages[bedrockMessages.length - 1].content += contextData;
       const body = JSON.stringify({
-        anthropic_version: 'bedrock-2023-05-31', max_tokens: 4096, system: SYSTEM_PROMPT, messages: bedrockMessages,
+        anthropic_version: 'bedrock-2023-05-31', max_tokens: 8192, ...effortFor(modelId, 'low'), system: SYSTEM_PROMPT, messages: bedrockMessages,
       });
       const response = await bedrockClient.send(new InvokeModelCommand({
         modelId, contentType: 'application/json', accept: 'application/json',
         body: new TextEncoder().encode(body),
       }));
       const result = JSON.parse(new TextDecoder().decode(response.body));
-      return { content: result.content?.[0]?.text || '', via: `${config.display} (${queryResult.rowCount} rows)`, queriedResources: ['steampipe'] };
+      return { content: textFromContent(result.content), via: `${config.display} (${queryResult.rowCount} rows)`, queriedResources: ['steampipe'] };
     }
   }
 
@@ -1473,14 +1495,15 @@ async function handleSingleRoute(
 
     const bedrockMessages = messages.slice(-10).map((m: any) => ({ role: m.role, content: m.content }));
     bedrockMessages[bedrockMessages.length - 1].content += '\n\n' + contextData;
+    const modelId = MODELS[resolveModelKey(modelKey)];
     const body = JSON.stringify({
-      anthropic_version: 'bedrock-2023-05-31', max_tokens: 4096, system: SYSTEM_PROMPT, messages: bedrockMessages,
+      anthropic_version: 'bedrock-2023-05-31', max_tokens: 8192, ...effortFor(modelId, successful.length > 1 ? 'medium' : 'low'), system: SYSTEM_PROMPT, messages: bedrockMessages,
     });
     const response = await bedrockClient.send(new InvokeModelCommand({
-      modelId: MODELS[modelKey || 'sonnet-4.6'], contentType: 'application/json', accept: 'application/json',
+      modelId, contentType: 'application/json', accept: 'application/json',
       body: new TextEncoder().encode(body),
     }));
-    const analysisText = JSON.parse(new TextDecoder().decode(response.body)).content?.[0]?.text || '';
+    const analysisText = textFromContent(JSON.parse(new TextDecoder().decode(response.body)).content);
     const viaStr = successful.map(s => `${DATASOURCE_TYPES[s.dsType].label} (${s.result.rows.length} rows)`).join(' + ');
     const tools = successful.map(s => `${s.dsType}: ${s.dsQuery}`);
     return { content: analysisText, via: `Datasource Analytics: ${viaStr}`, queriedResources: successful.map(s => s.dsType), usedTools: tools };
@@ -1498,14 +1521,15 @@ async function handleSingleRoute(
 
       const bedrockMessages = messages.slice(-10).map((m: any) => ({ role: m.role, content: m.content }));
       bedrockMessages[bedrockMessages.length - 1].content += context;
+      const modelId = MODELS[resolveModelKey(modelKey)];
       const body = JSON.stringify({
-        anthropic_version: 'bedrock-2023-05-31', max_tokens: 8192, system: collector.analysisPrompt, messages: bedrockMessages,
+        anthropic_version: 'bedrock-2023-05-31', max_tokens: 16384, ...effortFor(modelId, 'medium'), system: collector.analysisPrompt, messages: bedrockMessages,
       });
       const response = await bedrockClient.send(new InvokeModelCommand({
-        modelId: MODELS[modelKey || 'sonnet-4.6'], contentType: 'application/json', accept: 'application/json',
+        modelId, contentType: 'application/json', accept: 'application/json',
         body: new TextEncoder().encode(body),
       }));
-      const analysisText = JSON.parse(new TextDecoder().decode(response.body)).content?.[0]?.text || '';
+      const analysisText = textFromContent(JSON.parse(new TextDecoder().decode(response.body)).content);
       return { content: analysisText, via: data.viaSummary, queriedResources: data.queriedResources, usedTools: data.usedTools };
     } catch {
       return null;
@@ -1531,11 +1555,12 @@ async function synthesizeResponses(
   question: string, responses: { route: string; content: string; via: string }[], modelKey?: string, lang?: string
 ): Promise<string> {
   const SYSTEM_PROMPT = getSystemPrompt(lang);
-  const modelId = MODELS[modelKey || 'sonnet-4.6'] || MODELS['sonnet-4.6'];
+  const modelId = MODELS[resolveModelKey(modelKey)];
   const parts = responses.map(r => `--- ${r.via} ---\n${r.content}`).join('\n\n');
   const body = JSON.stringify({
     anthropic_version: 'bedrock-2023-05-31',
-    max_tokens: 4096,
+    max_tokens: 8192,
+    ...effortFor(modelId, 'low'),
     system: SYSTEM_PROMPT + `\n\nYou are synthesizing answers from multiple AWS service agents. Combine them into one coherent, well-structured response. Do not repeat information.`,
     messages: [
       { role: 'user', content: `Question: ${question}\n\nMultiple agents responded:\n\n${parts}\n\nPlease synthesize into one comprehensive answer.` },
@@ -1546,7 +1571,7 @@ async function synthesizeResponses(
     body: new TextEncoder().encode(body),
   }));
   const result = JSON.parse(new TextDecoder().decode(response.body));
-  return result.content?.[0]?.text || responses.map(r => r.content).join('\n\n---\n\n');
+  return textFromContent(result.content) || responses.map(r => r.content).join('\n\n---\n\n');
 }
 
 // Streaming version using Converse API / Converse API 스트리밍 합성
@@ -1555,7 +1580,7 @@ async function synthesizeResponsesStreaming(
   send: (event: string, data: any) => void, modelKey?: string, lang?: string,
 ): Promise<string> {
   const systemPrompt = getSystemPrompt(lang) + `\n\nYou are synthesizing answers from multiple AWS service agents. Combine them into one coherent, well-structured response. Do not repeat information.`;
-  const modelId = MODELS[modelKey || 'sonnet-4.6'] || MODELS['sonnet-4.6'];
+  const modelId = MODELS[resolveModelKey(modelKey)];
   const parts = responses.map(r => `--- ${r.via} ---\n${r.content}`).join('\n\n');
 
   const response = await bedrockClient.send(new ConverseStreamCommand({
@@ -1564,7 +1589,8 @@ async function synthesizeResponsesStreaming(
     messages: [
       { role: 'user', content: [{ text: `Question: ${question}\n\nMultiple agents responded:\n\n${parts}\n\nPlease synthesize into one comprehensive answer.` }] },
     ],
-    inferenceConfig: { maxTokens: 4096 },
+    inferenceConfig: { maxTokens: 8192 },
+    additionalModelRequestFields: effortFor(modelId, 'low'),
   }));
 
   let fullContent = '';
@@ -1596,15 +1622,15 @@ async function handleNonStreaming(messages: Array<{role: string; content: string
       const result = await handleSingleRoute(primaryRoute, messages, modelKey, lang, accountId, accountAlias);
       if (result) {
         return NextResponse.json({
-          content: result.content, model: modelKey || 'sonnet-4.6',
+          content: result.content, model: modelKey || DEFAULT_MODEL_KEY,
           via: result.via, queriedResources: result.queriedResources,
           usedTools: result.usedTools || [], route: primaryRoute, routes,
         });
       }
       // Fallback / 폴백
-      const modelId = MODELS[modelKey || 'sonnet-4.6'] || MODELS['sonnet-4.6'];
+      const modelId = MODELS[resolveModelKey(modelKey)];
       const body = JSON.stringify({
-        anthropic_version: 'bedrock-2023-05-31', max_tokens: 4096, system: SYSTEM_PROMPT,
+        anthropic_version: 'bedrock-2023-05-31', max_tokens: 8192, ...effortFor(modelId, 'low'), system: SYSTEM_PROMPT,
         messages: messages.slice(-10).map((m: any) => ({ role: m.role, content: m.content })),
       });
       const response = await bedrockClient.send(new InvokeModelCommand({
@@ -1613,7 +1639,7 @@ async function handleNonStreaming(messages: Array<{role: string; content: string
       }));
       const fallbackResult = JSON.parse(new TextDecoder().decode(response.body));
       return NextResponse.json({
-        content: fallbackResult.content?.[0]?.text || 'No response', model: modelKey || 'sonnet-4.6',
+        content: textFromContent(fallbackResult.content) || 'No response', model: modelKey || DEFAULT_MODEL_KEY,
         via: `Bedrock Direct (fallback)`, queriedResources: [], route: primaryRoute, routes,
       });
     }
@@ -1635,7 +1661,7 @@ async function handleNonStreaming(messages: Array<{role: string; content: string
 
     if (successful.length === 0) {
       return NextResponse.json({
-        content: 'All routes failed. Please try again.', model: modelKey || 'sonnet-4.6',
+        content: 'All routes failed. Please try again.', model: modelKey || DEFAULT_MODEL_KEY,
         via: 'Multi-route (all failed)', queriedResources: [], route: primaryRoute, routes,
       });
     }
@@ -1643,7 +1669,7 @@ async function handleNonStreaming(messages: Array<{role: string; content: string
     // Single success → return directly / 1개만 성공 → 직접 반환
     if (successful.length === 1) {
       return NextResponse.json({
-        content: successful[0].content, model: modelKey || 'sonnet-4.6',
+        content: successful[0].content, model: modelKey || DEFAULT_MODEL_KEY,
         via: successful[0].via, queriedResources: allResources, route: primaryRoute, routes,
       });
     }
@@ -1654,7 +1680,7 @@ async function handleNonStreaming(messages: Array<{role: string; content: string
     const viaList = successful.map(s => s.via).join(' + ');
 
     return NextResponse.json({
-      content: synthesized, model: modelKey || 'sonnet-4.6',
+      content: synthesized, model: modelKey || DEFAULT_MODEL_KEY,
       via: `Multi-Route: ${viaList}`, queriedResources: allResources, route: primaryRoute, routes,
     });
   } catch (err: any) {

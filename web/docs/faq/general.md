@@ -17,7 +17,7 @@ AWSops는 AWS와 Kubernetes 환경을 위한 실시간 운영 대시보드입니
 - **비용 관리**: Cost Explorer, 컨테이너 비용 분석
 - **AI 어시스턴트**: 자연어 질의로 AWS 리소스 분석 및 문제 해결
 
-Steampipe, Next.js 14, Amazon Bedrock AgentCore를 기반으로 구축되었습니다.
+Steampipe, Next.js 16, Amazon Bedrock AgentCore를 기반으로 구축되었습니다.
 
 </details>
 

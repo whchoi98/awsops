@@ -64,7 +64,7 @@ AI 助手通过 10 个专业路由回答各种问题：
 <details>
 <summary>AI 给出错误答案时该怎么办？</summary>
 
-AI 助手基于 Amazon Bedrock（Claude Sonnet/Opus 4.6）构建。
+AI 助手基于 Amazon Bedrock（Claude Sonnet 5.6 / Opus 4.6）构建。
 
 **数据准确性**
 - AWS 资源数据通过 Steampipe **实时**查询

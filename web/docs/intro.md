@@ -8,7 +8,7 @@ import Screenshot from '@site/src/components/Screenshot';
 
 # AWSops 소개
 
-AWSops는 AWS 및 Kubernetes 인프라를 실시간으로 모니터링하고 관리할 수 있는 통합 운영 대시보드입니다. Steampipe, Next.js 14, Amazon Bedrock AgentCore를 기반으로 구축되어 강력한 데이터 조회와 AI 기반 분석 기능을 제공합니다.
+AWSops는 AWS 및 Kubernetes 인프라를 실시간으로 모니터링하고 관리할 수 있는 통합 운영 대시보드입니다. Steampipe, Next.js 16, Amazon Bedrock AgentCore를 기반으로 구축되어 강력한 데이터 조회와 AI 기반 분석 기능을 제공합니다.
 
 <Screenshot src="/screenshots/overview/dashboard.png" alt="대시보드" />
 
@@ -23,7 +23,7 @@ AWSops는 AWS 및 Kubernetes 인프라를 실시간으로 모니터링하고 관
 - **Amazon Bedrock AgentCore** 기반 AI 어시스턴트
 - 자연어로 인프라 질문 및 분석 요청
 - 8개 전문 Gateway와 125개 MCP 도구 활용
-- Claude Sonnet/Opus 4.6 모델 지원
+- Claude Sonnet 5.6 / Opus 4.6 모델 지원
 
 ### 네트워크 문제 해결
 - VPC Flow Logs 분석
@@ -60,7 +60,7 @@ AWSops는 AWS 및 Kubernetes 인프라를 실시간으로 모니터링하고 관
 | **EC2** | t4g.2xlarge (ARM64 Graviton) | 100GB GP3 EBS, Private Subnet |
 | **VPC** | 10.10.0.0/16, 2 AZ | NAT Gateway, Public + Private Subnet |
 
-### Next.js 14 애플리케이션
+### Next.js 16 애플리케이션
 
 | 항목 | 수치 |
 |------|------|
@@ -95,7 +95,7 @@ EC2에서 Docker arm64 이미지를 빌드하여 ECR에 푸시하고, AgentCore 
 
 | 컴포넌트 | 설명 |
 |----------|------|
-| **Bedrock Model** | Claude Sonnet/Opus 4.6 |
+| **Bedrock Model** | Claude Sonnet 5.6 / Opus 4.6 |
 | **Runtime** | Strands Agent Framework (Docker arm64, ECR) |
 | **Code Interpreter** | Python 샌드박스 (pandas, matplotlib 등) |
 | **Memory** | 대화 이력 저장 (365일 보관) |
@@ -172,9 +172,9 @@ EKS 클러스터에 연결하여 다음 리소스를 모니터링합니다:
 
 | 구성요소 | 기술 |
 |---------|------|
-| Frontend | Next.js 14 (App Router), Tailwind CSS, Recharts, React Flow |
+| Frontend | Next.js 16 (App Router), Tailwind CSS, Recharts, React Flow |
 | Backend | Steampipe (내장 PostgreSQL port 9193), Node.js |
-| AI Engine | Amazon Bedrock (Claude Sonnet/Opus 4.6), AgentCore Runtime (Strands) |
+| AI Engine | Amazon Bedrock (Claude Sonnet 5.6 / Opus 4.6), AgentCore Runtime (Strands) |
 | AI Tools | 8 Gateway, 125 MCP 도구, 19 Lambda, Code Interpreter, Memory |
 | 인증 | Amazon Cognito, Lambda@Edge (us-east-1) |
 | 인프라 | AWS CDK, CloudFront, ALB, EC2 (t4g.2xlarge ARM64) |

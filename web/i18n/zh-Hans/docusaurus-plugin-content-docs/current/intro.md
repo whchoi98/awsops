@@ -8,7 +8,7 @@ import Screenshot from '@site/src/components/Screenshot';
 
 # AWSops 介绍
 
-AWSops 是一个可实时监控和管理 AWS 及 Kubernetes 基础设施的集成运维仪表板。基于 Steampipe、Next.js 14 和 Amazon Bedrock AgentCore 构建，提供强大的数据查询和基于 AI 的分析功能。
+AWSops 是一个可实时监控和管理 AWS 及 Kubernetes 基础设施的集成运维仪表板。基于 Steampipe、Next.js 16 和 Amazon Bedrock AgentCore 构建，提供强大的数据查询和基于 AI 的分析功能。
 
 <Screenshot src="/screenshots/overview/dashboard.png" alt="仪表板" />
 
@@ -23,7 +23,7 @@ AWSops 是一个可实时监控和管理 AWS 及 Kubernetes 基础设施的集�
 - 基于 **Amazon Bedrock AgentCore** 的 AI 助手
 - 通过自然语言提出基础设施问题及分析请求
 - 利用 8 个专业 Gateway 和 125 个 MCP 工具
-- 支持 Claude Sonnet/Opus 4.6 模型
+- 支持 Claude Sonnet 5.6 / Opus 4.6 模型
 
 ### 网络故障排查
 - VPC Flow Logs 分析
@@ -60,7 +60,7 @@ AWSops 是一个可实时监控和管理 AWS 及 Kubernetes 基础设施的集�
 | **EC2** | t4g.2xlarge (ARM64 Graviton) | 100GB GP3 EBS, Private Subnet |
 | **VPC** | 10.10.0.0/16, 2 AZ | NAT Gateway, Public + Private Subnet |
 
-### Next.js 14 应用程序
+### Next.js 16 应用程序
 
 | 项目 | 数量 |
 |------|------|
@@ -95,7 +95,7 @@ AWSops 是一个可实时监控和管理 AWS 及 Kubernetes 基础设施的集�
 
 | 组件 | 说明 |
 |----------|------|
-| **Bedrock Model** | Claude Sonnet/Opus 4.6 |
+| **Bedrock Model** | Claude Sonnet 5.6 / Opus 4.6 |
 | **Runtime** | Strands Agent Framework (Docker arm64, ECR) |
 | **Code Interpreter** | Python 沙箱（pandas、matplotlib 等） |
 | **Memory** | 对话历史存储（保留 365 天） |
@@ -172,9 +172,9 @@ AWSops 是一个可实时监控和管理 AWS 及 Kubernetes 基础设施的集�
 
 | 组成部分 | 技术 |
 |---------|------|
-| Frontend | Next.js 14 (App Router), Tailwind CSS, Recharts, React Flow |
+| Frontend | Next.js 16 (App Router), Tailwind CSS, Recharts, React Flow |
 | Backend | Steampipe（内置 PostgreSQL port 9193）, Node.js |
-| AI Engine | Amazon Bedrock (Claude Sonnet/Opus 4.6), AgentCore Runtime (Strands) |
+| AI Engine | Amazon Bedrock (Claude Sonnet 5.6 / Opus 4.6), AgentCore Runtime (Strands) |
 | AI Tools | 8 Gateway、125 个 MCP 工具、19 Lambda、Code Interpreter、Memory |
 | 认证 | Amazon Cognito, Lambda@Edge (us-east-1) |
 | 基础设施 | AWS CDK, CloudFront, ALB, EC2 (t4g.2xlarge ARM64) |

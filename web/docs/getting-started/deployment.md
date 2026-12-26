@@ -61,7 +61,7 @@ Steampipe + AWS/K8s/Trivy 플러그인 설치. PostgreSQL port 9193에서 380+ A
 bash scripts/02-setup-nextjs.sh
 ```
 
-Next.js 14 앱 설치, Steampipe 서비스 등록, MSP 환경 자동 감지.
+Next.js 16 앱 설치, Steampipe 서비스 등록, MSP 환경 자동 감지.
 
 ### Step 3: 프로덕션 빌드 (EC2)
 
